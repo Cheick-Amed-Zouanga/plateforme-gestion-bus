@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -83,18 +84,35 @@ class MessageSAV(models.Model):
 
 
 class Avis(models.Model):
+    """Avis d'un voyageur après son voyage : une note pour le voyage en général
+    (compagnie) et une note pour la conduite du chauffeur. Un avis par billet."""
     profil_client = models.ForeignKey(
         'accounts.ProfilClient',
         on_delete=models.PROTECT,
         related_name='avis',
     )
     compagnie = models.ForeignKey(
-        'transport.CompagnieTransport',
-        on_delete=models.PROTECT,
+        'iam.Company',
+        on_delete=models.CASCADE,
         related_name='avis',
         null=True,
         blank=True,
     )
+    billet = models.OneToOneField(
+        'reservation_billets.Billet',
+        on_delete=models.CASCADE,
+        related_name='avis',
+        null=True,
+        blank=True,
+    )
+    chauffeur = models.ForeignKey(
+        'transport.Chauffeur',
+        on_delete=models.SET_NULL,
+        related_name='avis',
+        null=True,
+        blank=True,
+    )
+    note_conduite = models.PositiveSmallIntegerField(null=True, blank=True)
     trajet = models.ForeignKey(
         'transport.Trajet',
         on_delete=models.PROTECT,
@@ -112,3 +130,54 @@ class Avis(models.Model):
 
     def __str__(self) -> str:
         return f"Avis({self.id})"
+
+
+# ---------------------------------------------------------------------------
+# Messagerie interne : conversations entre employés d'une même compagnie
+# (le SAV avec les managers et les réceptionnistes, voir messagerie.py).
+# ---------------------------------------------------------------------------
+
+class Conversation(models.Model):
+    company = models.ForeignKey('iam.Company', on_delete=models.CASCADE, related_name='conversations')
+    sujet = models.CharField(max_length=200)
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='conversations_creees')
+    cree_le = models.DateTimeField(default=timezone.now)
+    dernier_message_le = models.DateTimeField(default=timezone.now, db_index=True)
+
+    # Dossier concerné (facultatif) : pour savoir tout de suite de quoi on parle
+    client = models.ForeignKey('accounts.ProfilClient', on_delete=models.SET_NULL, null=True, blank=True, related_name='conversations_internes')
+    reclamation = models.ForeignKey(TicketSAV, on_delete=models.SET_NULL, null=True, blank=True, related_name='conversations_internes')
+    numero_billet = models.CharField(max_length=30, blank=True)
+
+    class Meta:
+        ordering = ['-dernier_message_le']
+        verbose_name = 'Conversation interne'
+        verbose_name_plural = 'Conversations internes'
+
+    def __str__(self):
+        return f'Conversation({self.id}, {self.sujet})'
+
+
+class ParticipantConversation(models.Model):
+    """Membre d'une conversation, avec la date jusqu'à laquelle il a lu."""
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='participants')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='participations')
+    lu_jusqua = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['conversation', 'user'], name='uniq_participant_conversation'),
+        ]
+
+
+class MessageInterne(models.Model):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='messages')
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='messages_internes')
+    texte = models.TextField()
+    envoye_le = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ['envoye_le']
+
+    def __str__(self):
+        return f'MessageInterne({self.id})'

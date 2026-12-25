@@ -10,10 +10,17 @@ from .views import (
     TarifListCreateView, TarifDetailView,
 )
 
+from .views_suivi import SuiviBusView
+from .views_chauffeurs import ChauffeurDetailView, ChauffeurListCreateView
+
 urlpatterns = [
     # ── Bus ──────────────────────────────────────────────────────────────
     path('bus/',                      BusListCreateView.as_view(),   name='bus-list-create'),
     path('bus/<int:bus_id>/',         BusDetailView.as_view(),       name='bus-detail'),
+
+    # ── Chauffeurs ───────────────────────────────────────────────────────
+    path('chauffeurs/',                     ChauffeurListCreateView.as_view(), name='chauffeur-list-create'),
+    path('chauffeurs/<int:chauffeur_id>/',  ChauffeurDetailView.as_view(),     name='chauffeur-detail'),
 
     # ── Lignes & arrêts ──────────────────────────────────────────────────
     path('lignes/arrets-potentiels/', ArretsPotentielsView.as_view(), name='arrets-potentiels'),
@@ -38,6 +45,7 @@ urlpatterns = [
     # ── Historique & dashboard ───────────────────────────────────────────
     path('historique/',        HistoriqueTrajetsView.as_view(), name='historique-trajets'),
     path('tableau-de-bord/',   TableauDeBordView.as_view(),     name='tableau-de-bord'),
+    path('suivi-bus/',         SuiviBusView.as_view(),          name='suivi-bus'),
 
     # ── Tarifs ───────────────────────────────────────────────────────────
     path('tarifs/',                   TarifListCreateView.as_view(), name='tarif-list-create'),

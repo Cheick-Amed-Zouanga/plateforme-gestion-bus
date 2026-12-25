@@ -11,6 +11,14 @@ html, body, #root {
 }
 
 @theme inline {
+  /* Palette marron de la marque : utilisable en classes Tailwind
+     (bg-brand, bg-brand-dark, text-brand-light, bg-brand-cream...). */
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand: var(--brand);
+  --color-brand-light: var(--brand-light);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-ink: var(--brand-ink);
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -54,24 +62,32 @@ html, body, #root {
 }
 
 :root {
+  /* ===== Couleurs de la marque : changer ici pour changer tout le site ===== */
+  --brand-dark: #2B1D14;    /* barre latérale */
+  --brand-strong: #6B4226;  /* élément actif, bouton Déconnexion */
+  --brand: #8B5A2B;         /* cartes de stats, boutons principaux */
+  --brand-light: #C08A4E;   /* survols, petits accents */
+  --brand-cream: #F7F3EE;   /* fond des pages */
+  --brand-ink: #2A211B;     /* textes */
+
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--brand);
+  --primary-foreground: #FFFFFF;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --accent: #F1E8DF;
+  --accent-foreground: var(--brand-ink);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: var(--brand-light);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

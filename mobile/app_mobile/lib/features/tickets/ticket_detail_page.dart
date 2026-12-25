@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/network/api_client.dart';
 import '../../core/services/client_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../shared/components/misc/notes_widgets.dart';
 
 /// Couleurs du voucher style billet papier.
 class _Voucher {
@@ -39,6 +40,41 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
   bool _loading = true;
   String? _error;
 
+  // Avis après le voyage
+  Map<String, dynamic>? _avis;
+  Map<String, dynamic>? _chauffeur;
+  bool _peutNoter = false;
+
+  void _lireAvis(Map<String, dynamic> data) {
+    _avis = data['avis'] is Map ? Map<String, dynamic>.from(data['avis'] as Map) : null;
+    _chauffeur = data['chauffeur'] is Map ? Map<String, dynamic>.from(data['chauffeur'] as Map) : null;
+    _peutNoter = data['peut_noter'] == true;
+  }
+
+  /// Avec des données déjà fournies, on va quand même chercher l'état de l'avis.
+  Future<void> _chargerAvis() async {
+    try {
+      final data = await ClientService.instance.billetDetail(widget.numero);
+      if (mounted) setState(() => _lireAvis(data));
+    } catch (_) {
+      // Sans réponse, le bloc d'avis ne s'affiche simplement pas
+    }
+  }
+
+  Future<void> _donnerAvis() async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _FeuilleAvis(numero: widget.numero, chauffeur: _chauffeur),
+    );
+    if (ok == true && mounted) {
+      await _chargerAvis();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Merci pour votre avis.')));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -48,8 +84,11 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
       );
       _qrImage = widget.initialData!['qr_image'] as String?;
       _loading = false;
+      _lireAvis(widget.initialData!);
       if (_billet?['numero_billet'] == null) {
         _load();
+      } else if (!widget.initialData!.containsKey('peut_noter')) {
+        _chargerAvis();
       }
     } else {
       _load();
@@ -67,6 +106,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
       setState(() {
         _billet = Map<String, dynamic>.from(data['billet'] as Map);
         _qrImage = data['qr_image'] as String?;
+        _lireAvis(data);
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -82,18 +122,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
     }
   }
 
-  String? _resolveMediaUrl(String? raw) {
-    if (raw == null || raw.isEmpty) return null;
-    var url = raw;
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      final origin = kApiBaseUrl.replaceFirst(RegExp(r'/api/?$'), '');
-      url = url.startsWith('/') ? '$origin$url' : '$origin/$url';
-    }
-    // Émulateur Android : le host absolu Django (127.0.0.1) ne marche pas
-    return url
-        .replaceFirst('http://127.0.0.1:', 'http://10.0.2.2:')
-        .replaceFirst('http://localhost:', 'http://10.0.2.2:');
-  }
+  String? _resolveMediaUrl(String? raw) => resolveMediaUrl(raw);
 
   Widget _qrWidget(String numero, {double size = 140}) {
     if (_qrImage != null && _qrImage!.startsWith('data:image')) {
@@ -471,6 +500,10 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
             ],
           ),
         ),
+        if (_avis != null || _peutNoter) ...[
+          const SizedBox(height: 18),
+          _BlocAvis(avis: _avis, chauffeur: _chauffeur, onDonner: _donnerAvis),
+        ],
         const SizedBox(height: 20),
         OutlinedButton.icon(
           onPressed: () => Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false),
@@ -478,6 +511,184 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           label: const Text('Retour à l\'accueil'),
         ),
       ],
+    );
+  }
+}
+
+/// « Comment s'est passé votre voyage ? » ou l'avis déjà donné.
+class _BlocAvis extends StatelessWidget {
+  final Map<String, dynamic>? avis;
+  final Map<String, dynamic>? chauffeur;
+  final VoidCallback onDonner;
+
+  const _BlocAvis({required this.avis, required this.chauffeur, required this.onDonner});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = avis;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: AppOmbres.legere,
+      ),
+      child: a == null
+          ? Row(
+              children: [
+                const Icon(Icons.rate_review_outlined, color: AppColors.primaryBlue, size: 28),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Comment s\'est passé votre voyage ? Votre avis aide les autres voyageurs à choisir.',
+                    style: TextStyle(fontSize: 13, color: AppColors.ink, height: 1.4),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(onPressed: onDonner, child: const Text('Noter')),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Votre avis', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  const SizedBox(width: 130, child: Text('Le voyage', style: TextStyle(fontSize: 13, color: AppColors.textBody))),
+                  EtoilesNote(note: (a['note'] as num?)?.toDouble()),
+                ]),
+                if (a['note_conduite'] != null) ...[
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    SizedBox(
+                      width: 130,
+                      child: Text(
+                        chauffeur != null ? 'Conduite de ${chauffeur!['nom']}' : 'La conduite',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: AppColors.textBody),
+                      ),
+                    ),
+                    EtoilesNote(note: (a['note_conduite'] as num?)?.toDouble()),
+                  ]),
+                ],
+                if ((a['commentaire'] ?? '').toString().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('« ${a['commentaire']} »', style: const TextStyle(fontSize: 13, color: AppColors.textGrey, fontStyle: FontStyle.italic)),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _FeuilleAvis extends StatefulWidget {
+  final String numero;
+  final Map<String, dynamic>? chauffeur;
+
+  const _FeuilleAvis({required this.numero, required this.chauffeur});
+
+  @override
+  State<_FeuilleAvis> createState() => _FeuilleAvisState();
+}
+
+class _FeuilleAvisState extends State<_FeuilleAvis> {
+  int _note = 0;
+  int _conduite = 0;
+  final _commentaire = TextEditingController();
+  bool _envoi = false;
+  String? _erreur;
+
+  @override
+  void dispose() {
+    _commentaire.dispose();
+    super.dispose();
+  }
+
+  Future<void> _envoyer() async {
+    final avecChauffeur = widget.chauffeur != null;
+    if (_note == 0 || (avecChauffeur && _conduite == 0)) {
+      setState(() => _erreur = avecChauffeur ? 'Donnez une note au voyage et à la conduite.' : 'Donnez une note au voyage.');
+      return;
+    }
+    setState(() {
+      _envoi = true;
+      _erreur = null;
+    });
+    try {
+      await ClientService.instance.donnerAvis(
+        numero: widget.numero,
+        note: _note,
+        noteConduite: avecChauffeur ? _conduite : null,
+        commentaire: _commentaire.text.trim(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _erreur = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _erreur = 'Envoi impossible. Vérifiez votre connexion.');
+    } finally {
+      if (mounted) setState(() => _envoi = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.chauffeur;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Votre avis', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            const SizedBox(height: 16),
+            const Text('Le voyage en général', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            const Text('Ponctualité, accueil, propreté du car', style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+            EtoilesSaisie(valeur: _note, onChanged: (v) => setState(() => _note = v)),
+            if (c != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  PhotoChauffeur(photo: c['photo']?.toString(), taille: 40),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('La conduite de ${c['nom']}',
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                        const Text('Prudence, respect des limitations, confort de conduite',
+                            style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              EtoilesSaisie(valeur: _conduite, onChanged: (v) => setState(() => _conduite = v)),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentaire,
+              maxLines: 3,
+              maxLength: 1000,
+              decoration: const InputDecoration(hintText: 'Un commentaire ? (facultatif)'),
+            ),
+            if (_erreur != null) ...[
+              Text(_erreur!, style: const TextStyle(color: AppColors.errorRed, fontSize: 13)),
+              const SizedBox(height: 8),
+            ],
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton(
+                onPressed: _envoi ? null : _envoyer,
+                child: Text(_envoi ? 'Envoi…' : 'Envoyer mon avis'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

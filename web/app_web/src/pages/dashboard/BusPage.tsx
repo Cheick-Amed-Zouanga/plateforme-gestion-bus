@@ -17,12 +17,52 @@ interface Bus {
   capacite: number
   sieges_count: number
   actif: boolean
+  etat: Etat
+  etat_display: string
+  annee_mise_en_service: number | null
+  climatisation: boolean
+  wifi: boolean
+  prises: boolean
+  toilettes: boolean
+  equipements: string[]
+  chauffeur_habituel_id: number | null
+  chauffeur_habituel_nom: string | null
+}
+
+type Etat = 'NEUF' | 'TRES_BON' | 'BON' | 'CORRECT'
+
+const ETATS: { valeur: Etat; libelle: string }[] = [
+  { valeur: 'NEUF', libelle: 'Neuf' },
+  { valeur: 'TRES_BON', libelle: 'Très bon état' },
+  { valeur: 'BON', libelle: 'Bon état' },
+  { valeur: 'CORRECT', libelle: 'État correct' },
+]
+
+const EQUIPEMENTS = [
+  { champ: 'climatisation', libelle: 'Climatisation' },
+  { champ: 'wifi', libelle: 'Wifi' },
+  { champ: 'prises', libelle: 'Prises électriques' },
+  { champ: 'toilettes', libelle: 'Toilettes' },
+] as const
+
+interface ChauffeurOption {
+  id: number
+  prenom: string
+  nom: string
+  actif: boolean
 }
 
 const EMPTY_FORM = {
   immatriculation: '',
   type_bus: 'STANDARD' as 'STANDARD' | 'VIP',
   capacite: '',
+  etat: 'BON' as Etat,
+  annee_mise_en_service: '',
+  climatisation: false,
+  wifi: false,
+  prises: false,
+  toilettes: false,
+  chauffeur_habituel_id: '',
 }
 
 export default function BusPage() {
@@ -39,6 +79,13 @@ export default function BusPage() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [chauffeurs, setChauffeurs] = useState<ChauffeurOption[]>([])
+
+  useEffect(() => {
+    apiFetch('/transport/chauffeurs/')
+      .then(d => setChauffeurs(Array.isArray(d) ? d.filter((c: ChauffeurOption) => c.actif) : []))
+      .catch(() => setChauffeurs([]))
+  }, [])
 
   const charger = useCallback(() => {
     setLoading(true)
@@ -64,6 +111,13 @@ export default function BusPage() {
       immatriculation: b.immatriculation,
       type_bus: b.type_bus,
       capacite: String(b.capacite),
+      etat: b.etat || 'BON',
+      annee_mise_en_service: b.annee_mise_en_service ? String(b.annee_mise_en_service) : '',
+      climatisation: b.climatisation,
+      wifi: b.wifi,
+      prises: b.prises,
+      toilettes: b.toilettes,
+      chauffeur_habituel_id: b.chauffeur_habituel_id ? String(b.chauffeur_habituel_id) : '',
     })
     setFormError(null)
     setModalOpen(true)
@@ -90,6 +144,13 @@ export default function BusPage() {
       immatriculation: form.immatriculation.trim().toUpperCase(),
       type_bus: form.type_bus,
       capacite,
+      etat: form.etat,
+      annee_mise_en_service: form.annee_mise_en_service ? Number(form.annee_mise_en_service) : null,
+      climatisation: form.climatisation,
+      wifi: form.wifi,
+      prises: form.prises,
+      toilettes: form.toilettes,
+      chauffeur_habituel_id: form.chauffeur_habituel_id ? Number(form.chauffeur_habituel_id) : null,
     }
 
     try {
@@ -157,9 +218,25 @@ export default function BusPage() {
       ),
     },
     {
-      key: 'sieges_count',
-      label: 'Sièges',
-      render: (v) => v ?? '—',
+      key: 'etat',
+      label: 'État',
+      sortable: true,
+      render: (_, row) => (
+        <span>
+          {row.etat_display}
+          {row.annee_mise_en_service && <span className="ml-1 text-xs text-slate-500">({row.annee_mise_en_service})</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'equipements',
+      label: 'Équipements',
+      render: (v: string[]) => (v?.length ? v.join(', ') : <span className="text-slate-400">Aucun</span>),
+    },
+    {
+      key: 'chauffeur_habituel_nom',
+      label: 'Chauffeur habituel',
+      render: (v) => v ?? <span className="text-slate-400">Non attribué</span>,
     },
     {
       key: 'actif',
@@ -186,11 +263,6 @@ export default function BusPage() {
           </p>
         </div>
 
-        {isSuperAdmin && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connectez-vous avec un compte Manager / Admin de compagnie pour gérer les bus d’un tenant.
-          </div>
-        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -281,6 +353,62 @@ export default function BusPage() {
                   : `${form.capacite} sièges seront créés automatiquement.`}
               </p>
             )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">État du car</label>
+              <select
+                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                value={form.etat}
+                onChange={e => setForm(f => ({ ...f, etat: e.target.value as Etat }))}
+              >
+                {ETATS.map(et => <option key={et.valeur} value={et.valeur}>{et.libelle}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Année de mise en service</label>
+              <Input
+                type="number"
+                min={1970}
+                max={new Date().getFullYear()}
+                value={form.annee_mise_en_service}
+                onChange={e => setForm(f => ({ ...f, annee_mise_en_service: e.target.value }))}
+                placeholder="2019"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1 block text-sm font-medium text-slate-700">Équipements à bord</span>
+            <div className="grid grid-cols-2 gap-2">
+              {EQUIPEMENTS.map(eq => (
+                <label key={eq.champ} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-brand"
+                    checked={form[eq.champ]}
+                    onChange={e => setForm(f => ({ ...f, [eq.champ]: e.target.checked }))}
+                  />
+                  {eq.libelle}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">Chauffeur habituel</label>
+            <select
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+              value={form.chauffeur_habituel_id}
+              onChange={e => setForm(f => ({ ...f, chauffeur_habituel_id: e.target.value }))}
+            >
+              <option value="">Non attribué</option>
+              {chauffeurs.map(c => <option key={c.id} value={c.id}>{c.prenom} {c.nom}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">
+              Affiché aux voyageurs avec sa photo et sa note. Les chauffeurs se gèrent dans la page Chauffeurs.
+            </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

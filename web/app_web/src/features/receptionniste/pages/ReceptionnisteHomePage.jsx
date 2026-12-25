@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { Bus, CreditCard } from "lucide-react";
 
 const STATUT = {
   PLANIFIE: { label: "Planifié",  bg: "#1B2A3B", color: "#58A6FF" },
@@ -65,7 +66,7 @@ export default function ReceptionnisteHomePage() {
           <div style={st.alertesBox}>
             {alertes.map((a, i) => (
               <div key={i} style={st.alerte}>
-                <span style={st.alerteIcon}>{a.type === 'occupation' ? '🚌' : '💳'}</span>
+                <span style={st.alerteIcon}>{a.type === 'occupation' ? <Bus size={18} /> : <CreditCard size={18} />}</span>
                 <span style={st.alerteMsg}>{a.message}</span>
               </div>
             ))}

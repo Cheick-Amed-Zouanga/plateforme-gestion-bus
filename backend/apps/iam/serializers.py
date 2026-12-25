@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Company, Gare, Permission, Role, CustomUser, AuditLog
+from .models import Company, Gare, Permission, Role, CustomUser, AuditLog, ConnexionLog
 
 
 class CompanySerializer(serializers.ModelSerializer):
@@ -131,3 +131,26 @@ class AuditLogSerializer(serializers.ModelSerializer):
                   'old_values', 'new_values', 'description', 'ip_address',
                   'created_at')
         read_only_fields = ('id', 'created_at', 'user', 'company', 'ip_address')
+
+
+class ConnexionLogSerializer(serializers.ModelSerializer):
+    """Ligne du journal des connexions (lecture seule)."""
+    user_email = serializers.CharField(source='user.email', read_only=True, default=None)
+    user_nom = serializers.SerializerMethodField()
+    company_name = serializers.CharField(source='company.name', read_only=True, default=None)
+    evenement_label = serializers.CharField(source='get_evenement_display', read_only=True)
+    motif_echec_label = serializers.CharField(source='get_motif_echec_display', read_only=True)
+    source_label = serializers.CharField(source='get_source_display', read_only=True)
+
+    class Meta:
+        model = ConnexionLog
+        fields = ('id', 'user', 'user_email', 'user_nom', 'company', 'company_name',
+                  'identifiant', 'evenement', 'evenement_label', 'motif_echec',
+                  'motif_echec_label', 'source', 'source_label', 'ip_address',
+                  'user_agent', 'created_at')
+        read_only_fields = fields
+
+    def get_user_nom(self, obj):
+        if obj.user is None:
+            return None
+        return obj.user.get_full_name() or obj.user.username

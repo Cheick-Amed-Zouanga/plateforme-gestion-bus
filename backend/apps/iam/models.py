@@ -71,6 +71,9 @@ class Permission(models.Model):
         ('billet', 'Billet'),
         ('paiement', 'Paiement'),
         ('rapport', 'Rapport'),
+        ('sav', 'Service client'),
+        ('client', 'Client'),
+        ('messagerie', 'Messagerie interne'),
         ('iam', 'IAM'),
         ('role', 'Rôle & Permission'),
         ('audit', 'Audit'),
@@ -278,3 +281,48 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.action} - {self.resource_type} ({self.created_at})"
+
+
+class ConnexionLog(models.Model):
+    """
+    Journal des connexions : chaque tentative (réussie ou non) et chaque
+    déconnexion, sur le dashboard web comme sur l'application.
+    Consulté par le Super Admin. Conservé 12 mois (commande purger_journaux).
+    """
+    EVENEMENT_CHOICES = [
+        ('connexion', 'Connexion réussie'),
+        ('echec', 'Connexion échouée'),
+        ('deconnexion', 'Déconnexion'),
+    ]
+    MOTIF_ECHEC_CHOICES = [
+        ('compte_inconnu', 'Compte inconnu'),
+        ('mot_de_passe', 'Mot de passe incorrect'),
+        ('compte_desactive', 'Compte désactivé'),
+    ]
+    SOURCE_CHOICES = [
+        ('dashboard', 'Dashboard web'),
+        ('application', 'Application / anciennes pages'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # null : tentative avec un identifiant qui ne correspond à aucun compte
+    user = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='connexions')
+    company = models.ForeignKey(Company, on_delete=models.SET_NULL, null=True, blank=True, related_name='connexions')
+    identifiant = models.CharField(max_length=255, blank=True)  # e-mail ou nom d'utilisateur saisi
+    evenement = models.CharField(max_length=20, choices=EVENEMENT_CHOICES)
+    motif_echec = models.CharField(max_length=20, choices=MOTIF_ECHEC_CHOICES, blank=True)
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=500, blank=True)  # navigateur / appareil
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['evenement', '-created_at']),
+            models.Index(fields=['identifiant', '-created_at']),
+            models.Index(fields=['company', '-created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.get_evenement_display()} - {self.identifiant} ({self.created_at})"

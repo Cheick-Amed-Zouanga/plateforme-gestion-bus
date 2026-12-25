@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Company, Gare, Permission, Role, CustomUser, AuditLog
+from .models import Company, Gare, Permission, Role, CustomUser, AuditLog, ConnexionLog
 
 
 @admin.register(Company)
@@ -153,3 +153,18 @@ class AuditLogAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
+
+
+@admin.register(ConnexionLog)
+class ConnexionLogAdmin(admin.ModelAdmin):
+    """Journal des connexions : consultation uniquement."""
+    list_display = ('created_at', 'evenement', 'identifiant', 'company', 'motif_echec', 'source', 'ip_address')
+    list_filter = ('evenement', 'motif_echec', 'source', 'company')
+    search_fields = ('identifiant', 'ip_address', 'user__email')
+    readonly_fields = [f.name for f in ConnexionLog._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

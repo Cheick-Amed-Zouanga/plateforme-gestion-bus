@@ -93,8 +93,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       automaticallyImplyLeading: false,
       actions: actions,
-      backgroundColor: backgroundColor ?? AppColors.navy,
-      foregroundColor: foregroundColor ?? AppColors.white,
+      backgroundColor: backgroundColor ?? AppColors.surface,
+      foregroundColor: foregroundColor ?? AppColors.ink,
       elevation: elevation ?? 0,
     );
   }

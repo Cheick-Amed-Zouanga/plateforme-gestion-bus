@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { Bus, ScanLine, Users, MapPin, AlertTriangle, ClipboardList } from "lucide-react";
 
 const STATUT_COLOR = {
   PLANIFIE: "#58A6FF",
@@ -36,7 +37,7 @@ export default function ControleurHomePage() {
     <div style={st.page}><Header /><SubHeader title="Tableau de bord — Contrôleur" />
       <main style={st.main}>
         <div style={st.emptyCard}>
-          <div style={{ fontSize: "40px", marginBottom: "12px" }}>🚌</div>
+          <div style={{ marginBottom: "12px", color: "#6B7280" }}><Bus size={40} /></div>
           <h3 style={{ color: "#1A1348", margin: "0 0 8px", fontSize: "16px" }}>Aucun trajet assigné aujourd'hui</h3>
           <p style={{ color: "#6B7280", margin: 0, fontSize: "13px" }}>Vous n'avez pas de trajet prévu pour aujourd'hui.</p>
         </div>
@@ -82,12 +83,12 @@ export default function ControleurHomePage() {
 
         {/* Actions rapides */}
         <div style={st.shortcuts}>
-          <ActionBtn label="Scanner un billet"     color="#26C2A1" onClick={() => navigate("/controleur/valider")}                        icon="✓" />
-          <ActionBtn label="Liste d'embarquement"  color="#0E7490" onClick={() => navigate(`/controleur/embarquement/${trajet.id}`)}     icon="👥" />
-          <ActionBtn label="Suivi du trajet"        color="#304FFE" onClick={() => navigate(`/controleur/suivi/${trajet.id}`)}           icon="📍" />
-          <ActionBtn label="Incidents"              color="#E67E22" onClick={() => navigate(`/controleur/incidents/${trajet.id}`)}       icon="⚠" />
+          <ActionBtn label="Scanner un billet"     color="#26C2A1" onClick={() => navigate("/controleur/valider")}                        icon={<ScanLine size={16} />} />
+          <ActionBtn label="Liste d'embarquement"  color="#0E7490" onClick={() => navigate(`/controleur/embarquement/${trajet.id}`)}     icon={<Users size={16} />} />
+          <ActionBtn label="Suivi du trajet"        color="#304FFE" onClick={() => navigate(`/controleur/suivi/${trajet.id}`)}           icon={<MapPin size={16} />} />
+          <ActionBtn label="Incidents"              color="#E67E22" onClick={() => navigate(`/controleur/incidents/${trajet.id}`)}       icon={<AlertTriangle size={16} />} />
           {trajet.statut !== "TERMINE" && (
-            <ActionBtn label="Rapport final"        color="#6E3FAA" onClick={() => navigate(`/controleur/rapport/${trajet.id}`)}        icon="📋" />
+            <ActionBtn label="Rapport final"        color="#6E3FAA" onClick={() => navigate(`/controleur/rapport/${trajet.id}`)}        icon={<ClipboardList size={16} />} />
           )}
         </div>
 
@@ -130,7 +131,7 @@ export default function ControleurHomePage() {
 function ActionBtn({ label, color, onClick, icon }) {
   return (
     <button onClick={onClick} style={{ ...st.actionBtn, backgroundColor: color }}>
-      <span style={{ fontSize: "16px" }}>{icon}</span>
+      <span style={{ display: "inline-flex" }}>{icon}</span>
       <span>{label}</span>
     </button>
   );

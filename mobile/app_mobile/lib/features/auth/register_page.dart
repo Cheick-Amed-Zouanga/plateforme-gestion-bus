@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/services/auth_service.dart';
+import '../../core/theme/app_colors.dart';
 import 'auth_design.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -204,7 +205,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           'Vous pourrez modifier ces informations plus tard.',
                       },
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.poppins(
                         color: AuthPalette.body,
                         fontSize: 12,
                       ),
@@ -234,7 +235,7 @@ class _RegisterPageState extends State<RegisterPage> {
           children: [
             Text(
               'CRÉER UN COMPTE',
-              style: GoogleFonts.manrope(
+              style: GoogleFonts.poppins(
                 color: AuthPalette.forest,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -244,8 +245,8 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 12),
             Text(
               _title,
-              style: GoogleFonts.manrope(
-                color: Colors.white,
+              style: GoogleFonts.poppins(
+                color: AuthPalette.ink,
                 fontSize: 34,
                 height: 1.04,
                 letterSpacing: -1.25,
@@ -255,7 +256,7 @@ class _RegisterPageState extends State<RegisterPage> {
             const SizedBox(height: 10),
             Text(
               _subtitle,
-              style: GoogleFonts.manrope(
+              style: GoogleFonts.poppins(
                 color: AuthPalette.body,
                 fontSize: 14,
                 height: 1.4,
@@ -358,10 +359,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       : '${_dateNaissance!.day.toString().padLeft(2, '0')} / '
                             '${_dateNaissance!.month.toString().padLeft(2, '0')} / '
                             '${_dateNaissance!.year}',
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.poppins(
                     color: _dateNaissance == null
-                        ? const Color(0xFF929D97)
-                        : Colors.white,
+                        ? AppColors.textLight
+                        : AuthPalette.ink,
                     fontSize: 15,
                   ),
                 ),
@@ -404,7 +405,7 @@ class _RegisterPageState extends State<RegisterPage> {
           alignment: Alignment.centerLeft,
           child: Text(
             '7–20 caractères, une majuscule et un caractère spécial.',
-            style: GoogleFonts.manrope(color: AuthPalette.body, fontSize: 11),
+            style: GoogleFonts.poppins(color: AuthPalette.body, fontSize: 11),
           ),
         ),
         const SizedBox(height: 14),
@@ -456,7 +457,7 @@ class _RegisterPageState extends State<RegisterPage> {
               Expanded(
                 child: Text(
                   'Cette étape est facultative, sauf pour les voyageurs mineurs.',
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.poppins(
                     color: AuthPalette.forest,
                     fontSize: 12,
                     height: 1.4,
@@ -585,7 +586,7 @@ class _StepIndicator extends StatelessWidget {
       children: [
         Text(
           'Étape ${currentStep + 1} sur 3',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.poppins(
             color: AuthPalette.body,
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -630,8 +631,8 @@ class _StepIndicator extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       '${index + 1}',
-                      style: GoogleFonts.manrope(
-                        color: active ? AuthPalette.ink : AuthPalette.body,
+                      style: GoogleFonts.poppins(
+                        color: active ? Colors.white : AuthPalette.body,
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
                       ),
@@ -640,9 +641,9 @@ class _StepIndicator extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     labels[index],
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.poppins(
                       color: index == currentStep
-                          ? Colors.white
+                          ? AuthPalette.ink
                           : AuthPalette.body,
                       fontSize: 10,
                       fontWeight: index == currentStep

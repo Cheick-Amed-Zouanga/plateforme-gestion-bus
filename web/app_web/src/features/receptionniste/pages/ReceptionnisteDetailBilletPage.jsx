@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { Printer } from "lucide-react";
 
 const STATUT_PAIEMENT = {
   PAYE:       { label: "Payé",       color: "#26C2A1", bg: "#1B3A2D" },
@@ -169,7 +170,7 @@ export default function ReceptionnisteDetailBilletPage() {
         {/* Actions */}
         <div style={st.actions}>
           <button style={st.btnSecondary} onClick={() => navigate(-1)}>← Retour</button>
-          <button style={st.btnPrint} onClick={() => imprimerBillet(billet)}>🖨 Imprimer</button>
+          <button style={st.btnPrint} onClick={() => imprimerBillet(billet)}><Printer size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Imprimer</button>
           {billet.statut_paiement === "EN_ATTENTE" && billet.statut_billet === "CONFIRME" && (
             <button style={{ ...st.btnAction, color: "#26C2A1", borderColor: "#26C2A1" }}
               onClick={confirmerPaiement} disabled={confirming}>

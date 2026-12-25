@@ -49,6 +49,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Garde la requête en cours pour le journal d'activité (apps/iam/journal.py)
+    'apps.iam.journal.RequeteCouranteMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -108,16 +110,21 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# --- CORS (autorise le frontend React à appeler l'API) ---
+# --- CORS (autorise le frontend React et l'app Flutter web à appeler l'API) ---
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
+    # Flutter web en dev : flutter run -d chrome --web-port 5000
+    'http://localhost:5000',
+    'http://127.0.0.1:5000',
 ]
 CORS_ALLOW_CREDENTIALS = True  # obligatoire pour envoyer les cookies JWT
 
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
+    'http://localhost:5000',
+    'http://127.0.0.1:5000',
 ]
 
 

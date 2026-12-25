@@ -3,7 +3,9 @@ import { Sidebar } from './Sidebar'
 import type { SidebarProps } from './Sidebar'
 import { TopBar } from './TopBar'
 import type { TopBarProps } from './TopBar'
+import { useNavigate } from 'react-router-dom'
 import { useDashboardUser } from '@/shared/hooks/useDashboardUser'
+import { useMessagesNonLus } from '@/shared/hooks/useMessagesNonLus'
 
 export interface AdminLayoutProps extends SidebarProps, Omit<TopBarProps, 'onToggleSidebar'> {
   children?: React.ReactNode
@@ -22,30 +24,37 @@ export function AdminLayout({
 }: AdminLayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const dash = useDashboardUser()
+  const navigate = useNavigate()
 
   const userRole = userRoleProp ?? dash.userRole
   const userPermissions = userPermissionsProp ?? dash.permissions
   const onLogout = onLogoutProp ?? dash.handleLogout
   const userEmail = userEmailProp ?? dash.userEmail
+  let storedUser: { first_name?: string; last_name?: string; roles?: { name?: string }[] } = {}
+  try {
+    storedUser = JSON.parse(localStorage.getItem('user') || '{}')
+  } catch { /* localStorage corrompu */ }
+
   const userLabel =
-    userRole === 'super_admin'
-      ? 'Super Admin'
-      : (() => {
-          try {
-            const u = JSON.parse(localStorage.getItem('user') || '{}')
-            const roleName = u?.roles?.[0]?.name
-            if (roleName) return roleName
-          } catch { /* ignore */ }
-          return 'Manager'
-        })()
+    userRole === 'super_admin' ? 'Super Admin' : storedUser.roles?.[0]?.name || 'Manager'
+  const userName =
+    [storedUser.first_name, storedUser.last_name].filter(Boolean).join(' ') ||
+    (userEmail || '').split('@')[0]
+
+  // Messages internes non lus : affichés sur la cloche et dans le menu
+  const messagerie = !dash.isSuperAdmin && userPermissions.includes('messagerie.read')
+  const nonLus = useMessagesNonLus(messagerie)
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-brand-cream">
       <Sidebar
         userRole={userRole}
         userPermissions={userPermissions}
+        userName={userName}
+        userLabel={userLabel}
         onLogout={onLogout}
         isCollapsed={sidebarCollapsed}
+        badges={{ messages: nonLus }}
       />
 
       <TopBar
@@ -55,7 +64,8 @@ export function AdminLayout({
         gares={gares}
         onGareChange={onGareChange}
         onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-        notifications={notifications}
+        notifications={notifications ?? nonLus}
+        onNotificationsClick={messagerie ? () => navigate('/dashboard/messages') : undefined}
         sidebarCollapsed={sidebarCollapsed}
       />
 

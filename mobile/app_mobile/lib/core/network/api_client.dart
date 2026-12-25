@@ -1,12 +1,21 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../storage/session_storage.dart';
 
-/// Émulateur Android → 10.0.2.2 ; iOS sim / desktop → 127.0.0.1
-const String kApiBaseUrl = 'http://10.0.2.2:8000/api';
+/// Hôte du backend Django vu depuis l'app :
+/// - Émulateur Android → 10.0.2.2 (alias de la machine hôte)
+/// - Web (Chrome), desktop, simulateur iOS → 127.0.0.1
+final String kApiHost =
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        ? '10.0.2.2'
+        : '127.0.0.1';
 
-/// Résout une URL média (logo, etc.) pour l'émulateur Android.
+final String kApiBaseUrl = 'http://$kApiHost:8000/api';
+
+/// Résout une URL média (logo, QR...) : complète les chemins relatifs et
+/// remplace l'hôte local renvoyé par Django par [kApiHost].
 String? resolveMediaUrl(String? raw) {
   if (raw == null || raw.isEmpty) return null;
   var url = raw;
@@ -15,8 +24,8 @@ String? resolveMediaUrl(String? raw) {
     url = url.startsWith('/') ? '$origin$url' : '$origin/$url';
   }
   return url
-      .replaceFirst('http://127.0.0.1:', 'http://10.0.2.2:')
-      .replaceFirst('http://localhost:', 'http://10.0.2.2:');
+      .replaceFirst('http://127.0.0.1:', 'http://$kApiHost:')
+      .replaceFirst('http://localhost:', 'http://$kApiHost:');
 }
 
 class ApiException implements Exception {

@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuditLogs } from '@/hooks/useAuditLogs'
 import { useAuth } from '@/hooks/useAuth'
-import { Calendar, LogOut, User } from 'lucide-react'
+import { Calendar, LogOut, User, LogIn, Trash2, Plus, Activity } from 'lucide-react'
 
 export function AuditLogsPage() {
   const { logs, loading, pagination, fetchLogs } = useAuditLogs()
@@ -52,11 +52,11 @@ export function AuditLogsPage() {
   }
 
   const getActionIcon = (action: string) => {
-    if (action === 'login') return '✓'
-    if (action === 'logout') return '✗'
-    if (action === 'delete') return '🗑️'
-    if (action === 'create') return '✚'
-    return '●'
+    if (action === 'login') return <LogIn className="h-4 w-4" />
+    if (action === 'logout') return <LogOut className="h-4 w-4" />
+    if (action === 'delete') return <Trash2 className="h-4 w-4" />
+    if (action === 'create') return <Plus className="h-4 w-4" />
+    return <Activity className="h-4 w-4" />
   }
 
   return (

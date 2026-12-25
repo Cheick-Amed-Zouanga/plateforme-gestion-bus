@@ -6,14 +6,22 @@ from .models import Bus, Ligne, ArretLigne, Trajet, Tarif, HoraireLigne  # noqa:
 
 class BusSerializer(serializers.ModelSerializer):
     type_bus_display = serializers.CharField(source='get_type_bus_display', read_only=True)
+    etat_display     = serializers.CharField(source='get_etat_display', read_only=True)
     sieges_count = serializers.SerializerMethodField()
+    chauffeur_habituel_nom = serializers.SerializerMethodField()
 
     class Meta:
         model  = Bus
         fields = [
             'id', 'immatriculation', 'type_bus', 'type_bus_display',
             'capacite', 'sieges_count', 'actif',
+            'etat', 'etat_display', 'annee_mise_en_service',
+            'climatisation', 'wifi', 'prises', 'toilettes', 'equipements',
+            'chauffeur_habituel_id', 'chauffeur_habituel_nom',
         ]
+
+    def get_chauffeur_habituel_nom(self, obj):
+        return obj.chauffeur_habituel.nom_complet if obj.chauffeur_habituel else None
 
     def get_sieges_count(self, obj):
         return obj.sieges.count()
@@ -23,6 +31,13 @@ class CreationBusSerializer(serializers.Serializer):
     immatriculation = serializers.CharField(max_length=50)
     type_bus        = serializers.ChoiceField(choices=Bus.TypeBus.choices, default=Bus.TypeBus.STANDARD)
     capacite        = serializers.IntegerField(min_value=1, max_value=200)
+    etat                  = serializers.ChoiceField(choices=Bus.Etat.choices, required=False)
+    annee_mise_en_service = serializers.IntegerField(min_value=1970, max_value=2100, required=False, allow_null=True)
+    climatisation         = serializers.BooleanField(required=False)
+    wifi                  = serializers.BooleanField(required=False)
+    prises                = serializers.BooleanField(required=False)
+    toilettes             = serializers.BooleanField(required=False)
+    chauffeur_habituel_id = serializers.IntegerField(required=False, allow_null=True)
 
     def validate_immatriculation(self, value):
         if Bus.objects.filter(immatriculation=value).exists():
@@ -34,6 +49,13 @@ class ModificationBusSerializer(serializers.Serializer):
     immatriculation = serializers.CharField(max_length=50, required=False)
     type_bus        = serializers.ChoiceField(choices=Bus.TypeBus.choices, required=False)
     capacite        = serializers.IntegerField(min_value=1, max_value=200, required=False)
+    etat                  = serializers.ChoiceField(choices=Bus.Etat.choices, required=False)
+    annee_mise_en_service = serializers.IntegerField(min_value=1970, max_value=2100, required=False, allow_null=True)
+    climatisation         = serializers.BooleanField(required=False)
+    wifi                  = serializers.BooleanField(required=False)
+    prises                = serializers.BooleanField(required=False)
+    toilettes             = serializers.BooleanField(required=False)
+    chauffeur_habituel_id = serializers.IntegerField(required=False, allow_null=True)
 
     def validate_immatriculation(self, value):
         bus = self.context.get('bus')

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { AlertTriangle } from "lucide-react";
 
 const TYPE_INCIDENT = [
   { value: "PASSAGER_SANS_BILLET", label: "Passager sans billet" },
@@ -69,7 +70,7 @@ export default function ControleurIncidentsPage() {
             {loading ? "…" : `${incidents.length} incident${incidents.length !== 1 ? "s" : ""}`}
           </h3>
           <button style={st.btnSignaler} onClick={() => { setShowForm(f => !f); setError(""); }}>
-            {showForm ? "Annuler" : "⚠ Signaler un incident"}
+            {showForm ? "Annuler" : <><AlertTriangle size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Signaler un incident</>}
           </button>
         </div>
 

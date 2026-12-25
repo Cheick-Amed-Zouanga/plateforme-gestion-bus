@@ -195,11 +195,6 @@ export default function LignesPage() {
           </p>
         </div>
 
-        {isSuperAdmin && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connectez-vous avec un Manager / Admin de compagnie pour gérer les lignes.
-          </div>
-        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

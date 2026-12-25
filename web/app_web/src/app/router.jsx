@@ -11,9 +11,15 @@ import UsersPage from "../pages/dashboard/UsersPage";
 import RolesPage from "../pages/dashboard/RolesPage";
 import PermissionsPage from "../pages/dashboard/PermissionsPage";
 import AuditLogPage from "../pages/dashboard/AuditLogPage";
+import ConnexionsPage from "../pages/dashboard/ConnexionsPage";
+import ClientsPage from "../pages/dashboard/ClientsPage";
+import ClientDetailPage from "../pages/dashboard/ClientDetailPage";
+import SuiviBusPage from "../pages/dashboard/SuiviBusPage";
+import MessagesPage from "../pages/dashboard/MessagesPage";
 import CompaniesPage from "../pages/dashboard/CompaniesPage";
 import GaresPage from "../pages/dashboard/GaresPage";
 import BusPage from "../pages/dashboard/BusPage";
+import ChauffeursPage from "../pages/dashboard/ChauffeursPage";
 import LignesPage from "../pages/dashboard/LignesPage";
 import TrajetsPage from "../pages/dashboard/TrajetsPage";
 import TarifsPage from "../pages/dashboard/TarifsPage";
@@ -82,11 +88,14 @@ const CONTROLEUR = ["CONTROLEUR"];
 const COMPTABLE = ["COMPTABLE"];
 const RECEPTIONNISTE = ["RECEPTIONNISTE"];
 
-/** Auth JWT + au moins une permission IAM (aligné sur le menu Sidebar). */
-function iamPage(perms, page) {
+/**
+ * Auth JWT + droit d'accès à la page. Les permissions sont définies une seule
+ * fois, dans src/app/navigation.ts (partagé avec le menu).
+ */
+function iamPage(path, page) {
   return (
     <RequireIamAuth>
-      <RequirePermission anyOf={perms}>{page}</RequirePermission>
+      <RequirePermission path={path}>{page}</RequirePermission>
     </RequireIamAuth>
   );
 }
@@ -101,25 +110,32 @@ function Router() {
         <Route path="/login" element={<LoginPage />} />
 
         {/* ── Nouveau système multi-tenant (IAM / Super Admin Central) ── */}
-        <Route path="/dashboard" element={iamPage(["dashboard.read"], <DashboardHome />)} />
-        <Route path="/dashboard/iam/users"       element={iamPage(["iam.read"], <UsersPage />)} />
-        <Route path="/dashboard/iam/roles"        element={iamPage(["iam.read"], <RolesPage />)} />
-        <Route path="/dashboard/iam/permissions"  element={iamPage(["iam.read"], <PermissionsPage />)} />
-        <Route path="/dashboard/iam/audit-logs"   element={iamPage(["audit.read", "iam.read"], <AuditLogPage />)} />
-        <Route path="/dashboard/settings/company" element={iamPage(["company.create", "company.read"], <CompaniesPage />)} />
-        <Route path="/dashboard/settings/gares"   element={iamPage(["gare.read"], <GaresPage />)} />
+        <Route path="/dashboard" element={iamPage("/dashboard", <DashboardHome />)} />
+        <Route path="/dashboard/messages"        element={iamPage("/dashboard/messages", <MessagesPage />)} />
+        <Route path="/dashboard/iam/users"       element={iamPage("/dashboard/iam/users", <UsersPage />)} />
+        <Route path="/dashboard/iam/roles"        element={iamPage("/dashboard/iam/roles", <RolesPage />)} />
+        <Route path="/dashboard/iam/permissions"  element={iamPage("/dashboard/iam/permissions", <PermissionsPage />)} />
+        <Route path="/dashboard/iam/connexions"   element={iamPage("/dashboard/iam/connexions", <ConnexionsPage />)} />
+        <Route path="/dashboard/iam/audit-logs"   element={iamPage("/dashboard/iam/audit-logs", <AuditLogPage />)} />
+        <Route path="/dashboard/settings/company" element={iamPage("/dashboard/settings/company", <CompaniesPage />)} />
+        <Route path="/dashboard/settings/gares"   element={iamPage("/dashboard/settings/gares", <GaresPage />)} />
 
-        <Route path="/dashboard/transport/bus"     element={iamPage(["bus.read"], <BusPage />)} />
-        <Route path="/dashboard/transport/lignes"  element={iamPage(["ligne.read"], <LignesPage />)} />
-        <Route path="/dashboard/transport/trajets" element={iamPage(["trajet.read"], <TrajetsPage />)} />
-        <Route path="/dashboard/transport/tarifs"  element={iamPage(["tarif.read"], <TarifsPage />)} />
+        <Route path="/dashboard/transport/suivi"   element={iamPage("/dashboard/transport/suivi", <SuiviBusPage />)} />
+        <Route path="/dashboard/transport/bus"     element={iamPage("/dashboard/transport/bus", <BusPage />)} />
+        <Route path="/dashboard/transport/chauffeurs" element={iamPage("/dashboard/transport/chauffeurs", <ChauffeursPage />)} />
+        <Route path="/dashboard/transport/lignes"  element={iamPage("/dashboard/transport/lignes", <LignesPage />)} />
+        <Route path="/dashboard/transport/trajets" element={iamPage("/dashboard/transport/trajets", <TrajetsPage />)} />
+        <Route path="/dashboard/transport/tarifs"  element={iamPage("/dashboard/transport/tarifs", <TarifsPage />)} />
         <Route path="/dashboard/transport/routes"  element={<Navigate to="/dashboard/transport/lignes" replace />} />
-        <Route path="/dashboard/transport/tickets" element={iamPage(["billet.read"], <TicketsPage />)} />
-        <Route path="/dashboard/rh/employees"      element={iamPage(["employe.read"], <EmployeesPage />)} />
-        <Route path="/dashboard/rh/teams"          element={iamPage(["employe.read"], <ComingSoonPage title="Équipes" />)} />
-        <Route path="/dashboard/finances/payments"  element={iamPage(["paiement.read"], <PaymentsPage />)} />
-        <Route path="/dashboard/finances/reports"   element={iamPage(["rapport.read", "paiement.read"], <ReportsPage />)} />
-        <Route path="/dashboard/support/tickets"    element={iamPage(["sav.read"], <SupportTicketsPage />)} />
+        <Route path="/dashboard/transport/tickets" element={iamPage("/dashboard/transport/tickets", <TicketsPage />)} />
+        <Route path="/dashboard/rh/employees"      element={iamPage("/dashboard/rh/employees", <EmployeesPage />)} />
+        <Route path="/dashboard/rh/teams"          element={iamPage("/dashboard/rh/teams", <ComingSoonPage title="Équipes" />)} />
+        <Route path="/dashboard/finances/payments"  element={iamPage("/dashboard/finances/payments", <PaymentsPage />)} />
+        <Route path="/dashboard/finances/reports"   element={iamPage("/dashboard/finances/reports", <ReportsPage />)} />
+        <Route path="/dashboard/service-client/clients"     element={iamPage("/dashboard/service-client/clients", <ClientsPage />)} />
+        {/* La fiche suit les mêmes droits que la liste des clients */}
+        <Route path="/dashboard/service-client/clients/:id" element={iamPage("/dashboard/service-client/clients", <ClientDetailPage />)} />
+        <Route path="/dashboard/support/tickets"    element={iamPage("/dashboard/support/tickets", <SupportTicketsPage />)} />
 
         <Route
           path="/admin"

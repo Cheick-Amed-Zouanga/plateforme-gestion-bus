@@ -17,6 +17,8 @@ export interface TopBarProps {
   onGareChange?: (gareId: string) => void
   onToggleSidebar?: () => void
   notifications?: number
+  /** Clic sur la cloche (ex. ouvrir les messages). */
+  onNotificationsClick?: () => void
   sidebarCollapsed?: boolean
 }
 
@@ -28,6 +30,7 @@ export function TopBar({
   onGareChange,
   onToggleSidebar,
   notifications = 0,
+  onNotificationsClick,
   sidebarCollapsed = false,
 }: TopBarProps) {
   const [showGareMenu, setShowGareMenu] = useState(false)
@@ -45,8 +48,10 @@ export function TopBar({
       {/* Left: Menu Toggle + Gare Selector */}
       <div className="flex items-center gap-4">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
+          aria-label={sidebarCollapsed ? 'Déplier le menu' : 'Replier le menu'}
+          className="rounded-md bg-brand p-2 text-white shadow-sm transition-colors hover:bg-brand-strong"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -81,8 +86,8 @@ export function TopBar({
                       className={cn(
                         'w-full text-left px-3 py-2 rounded-lg transition-colors',
                         selectedGare === gare.id
-                          ? 'bg-slate-900 text-white'
-                          : 'hover:bg-slate-100'
+                          ? 'bg-brand text-white'
+                          : 'hover:bg-brand-cream'
                       )}
                     >
                       <div className="font-medium text-sm">{gare.name}</div>
@@ -99,7 +104,12 @@ export function TopBar({
       {/* Right: Actions */}
       <div className="flex items-center gap-3">
         {/* Notifications */}
-        <button className="relative p-2 hover:bg-slate-100 rounded-lg transition-colors">
+        <button
+          type="button"
+          onClick={onNotificationsClick}
+          title={notifications > 0 ? `${notifications} message(s) non lu(s)` : 'Aucun nouveau message'}
+          className="relative p-2 hover:bg-slate-100 rounded-lg transition-colors"
+        >
           <Bell className="w-5 h-5 text-slate-700" />
           {notifications > 0 && (
             <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
@@ -119,7 +129,7 @@ export function TopBar({
             onClick={() => setShowUserMenu(!showUserMenu)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
           >
-            <div className="w-8 h-8 bg-slate-900 text-white rounded-full flex items-center justify-center text-sm font-semibold">
+            <div className="w-8 h-8 bg-brand text-white rounded-full flex items-center justify-center text-sm font-semibold">
               {userEmail.charAt(0).toUpperCase()}
             </div>
               <div className="text-left hidden sm:block">

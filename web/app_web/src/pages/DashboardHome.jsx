@@ -1,34 +1,18 @@
-import { useNavigate } from "react-router-dom"
 import { Dashboard } from "@/features/admin/pages/Dashboard"
+import { SuperAdminDashboard } from "@/features/admin/pages/SuperAdminDashboard"
+import { useDashboardUser } from "@/shared/hooks/useDashboardUser"
 
+/**
+ * Page d'accueil du tableau de bord : affiche la version adaptée au rôle.
+ * Super Admin : vue plateforme. Les autres rôles auront chacun la leur ;
+ * en attendant, ils gardent le tableau de bord général.
+ */
 export default function DashboardHome() {
-  const navigate = useNavigate()
+  const { isSuperAdmin, userRole, userEmail, handleLogout } = useDashboardUser()
 
-  let user = {}
-  let isSuperAdmin = false
-  try {
-    user = JSON.parse(localStorage.getItem("user") || "{}")
-    isSuperAdmin = JSON.parse(localStorage.getItem("is_super_admin") || "false")
-  } catch {
-    // localStorage corrompu, on garde les valeurs par défaut
+  if (isSuperAdmin) {
+    return <SuperAdminDashboard />
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("access_token")
-    localStorage.removeItem("refresh_token")
-    localStorage.removeItem("user")
-    localStorage.removeItem("username")
-    localStorage.removeItem("company")
-    localStorage.removeItem("is_super_admin")
-    localStorage.removeItem("permissions")
-    navigate("/login", { replace: true })
-  }
-
-  return (
-    <Dashboard
-      userRole={isSuperAdmin ? "super_admin" : "admin"}
-      userEmail={user.email || "admin@company.com"}
-      onLogout={handleLogout}
-    />
-  )
+  return <Dashboard userRole={userRole} userEmail={userEmail} onLogout={handleLogout} />
 }

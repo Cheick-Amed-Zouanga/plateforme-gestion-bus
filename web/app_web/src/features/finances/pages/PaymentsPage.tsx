@@ -82,7 +82,7 @@ export function PaymentsPage() {
       label: 'Statut',
       render: (statut: string) => (
         <Badge variant={statut === 'payé' ? 'success' : 'warning'}>
-          {statut === 'payé' ? '✓ Payé' : '⏳ En attente'}
+          {statut === 'payé' ? 'Payé' : 'En attente'}
         </Badge>
       ),
     },

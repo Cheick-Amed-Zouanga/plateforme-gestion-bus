@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { CheckCircle, Inbox, Check } from "lucide-react";
 
 export default function ReceptionnisteCommandesEnLignePage() {
   const navigate = useNavigate();
@@ -96,7 +97,7 @@ export default function ReceptionnisteCommandesEnLignePage() {
           ) : billets.length === 0 ? (
             <div style={st.emptyBox}>
               <div style={{ fontSize: "32px", marginBottom: "10px" }}>
-                {onglet === "en_attente" ? "✓" : "📭"}
+                {onglet === "en_attente" ? <CheckCircle size={32} /> : <Inbox size={32} />}
               </div>
               <p style={st.muted}>
                 {onglet === "en_attente"
@@ -192,7 +193,7 @@ function CommandeRow({ b, onglet, actionId, onConfirmer, onVoir }) {
             style={{ ...st.btnConfirmer, opacity: enCours ? 0.5 : 1 }}
             onClick={() => onConfirmer(b)}
             disabled={enCours}>
-            {enCours ? "…" : "✓ Confirmer paiement"}
+            {enCours ? "…" : <><Check size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Confirmer paiement</>}
           </button>
         )}
       </td>

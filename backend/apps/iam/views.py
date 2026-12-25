@@ -1,16 +1,24 @@
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
+from rest_framework.pagination import PageNumberPagination
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from rest_framework_simplejwt.tokens import RefreshToken
+from datetime import timedelta
+from django.db.models import Count, Max, Q, Sum
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.contrib.auth import authenticate
 from django.db import models
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Company, Gare, Permission, Role, CustomUser, AuditLog
+from .models import Company, Gare, Permission, Role, CustomUser, AuditLog, ConnexionLog
+from .journal import journaliser_connexion, journaliser_echec, journaliser_deconnexion
 from .serializers import (
     CompanySerializer, GareSerializer, PermissionSerializer,
-    RoleSerializer, CustomUserSerializer, AuditLogSerializer
+    RoleSerializer, CustomUserSerializer, AuditLogSerializer, ConnexionLogSerializer
 )
 from .managers import TenantManager
 
@@ -42,8 +50,67 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
-    """Login endpoint avec tenant_id"""
+    """Login du dashboard web (tenant_id dans le token). Chaque tentative est journalisée."""
     serializer_class = CustomTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except TokenError as e:
+            raise InvalidToken(e.args[0])
+        except Exception:
+            journaliser_echec(request, request.data.get('email'), request.data.get('password'), 'dashboard')
+            raise
+        journaliser_connexion(request, serializer.user, 'dashboard')
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
+class LogoutView(viewsets.ViewSet):
+    """Déconnexion du dashboard : invalide le refresh token et l'inscrit au journal."""
+    permission_classes = [IsAuthenticated]
+
+    def create(self, request):
+        refresh = request.data.get('refresh')
+        if refresh:
+            try:
+                RefreshToken(refresh).blacklist()
+            except TokenError:
+                pass  # déjà invalide : la déconnexion continue
+        journaliser_deconnexion(request, request.user, 'dashboard')
+        return Response({'detail': 'Déconnexion réussie.'})
+
+
+class EstSuperAdmin(BasePermission):
+    """Super Admin Central : superutilisateur sans compagnie."""
+    message = 'Réservé au Super Admin de la plateforme.'
+
+    def has_permission(self, request, view):
+        u = request.user
+        return bool(u and u.is_authenticated and u.is_superuser and u.company_id is None)
+
+
+class PaginationJournal(PageNumberPagination):
+    """Pagination des journaux, active seulement si ?page= est fourni (compatibilité)."""
+    page_size = 50
+    page_size_query_param = 'taille'
+    max_page_size = 200
+
+    def paginate_queryset(self, queryset, request, view=None):
+        if 'page' not in request.query_params:
+            return None
+        return super().paginate_queryset(queryset, request, view)
+
+
+def filtrer_par_dates(queryset, params):
+    """?date_debut=AAAA-MM-JJ&date_fin=AAAA-MM-JJ (bornes incluses)."""
+    debut = parse_date(params.get('date_debut') or '')
+    fin = parse_date(params.get('date_fin') or '')
+    if debut:
+        queryset = queryset.filter(created_at__date__gte=debut)
+    if fin:
+        queryset = queryset.filter(created_at__date__lte=fin)
+    return queryset
 
 
 class CurrentUserView(viewsets.ViewSet):
@@ -156,7 +223,7 @@ class UserViewSet(viewsets.ModelViewSet):
             resource_id=serializer.instance.id,
             resource_name=serializer.instance.email,
             new_values=serializer.data,
-            description=f'Created user {serializer.instance.email}'
+            description=f'Utilisateur créé : {serializer.instance.email}'
         )
 
         headers = self.get_success_headers(serializer.data)
@@ -177,7 +244,7 @@ class UserViewSet(viewsets.ModelViewSet):
             resource_name=serializer.instance.email,
             old_values=old_data,
             new_values=new_data,
-            description=f'Updated user {serializer.instance.email}'
+            description=f'Utilisateur modifié : {serializer.instance.email}'
         )
 
     def perform_destroy(self, instance):
@@ -192,7 +259,7 @@ class UserViewSet(viewsets.ModelViewSet):
             resource_type='User',
             resource_id=instance.id,
             resource_name=email,
-            description=f'Deleted user {email}'
+            description=f'Utilisateur supprimé : {email}'
         )
 
     @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated])
@@ -224,7 +291,7 @@ class UserViewSet(viewsets.ModelViewSet):
             resource_type='User',
             resource_id=user.id,
             resource_name=user.email,
-            description=f'Password changed for {user.email}'
+            description=f'Mot de passe changé : {user.email}'
         )
 
         return Response({'detail': 'Password changed successfully'})
@@ -279,7 +346,7 @@ class RoleViewSet(viewsets.ModelViewSet):
             resource_id=serializer.instance.id,
             resource_name=serializer.instance.name,
             new_values=serializer.data,
-            description=f'Created role {serializer.instance.name}'
+            description=f'Rôle créé : {serializer.instance.name}'
         )
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -299,7 +366,7 @@ class RoleViewSet(viewsets.ModelViewSet):
             resource_name=serializer.instance.name,
             old_values=old_data,
             new_values=new_data,
-            description=f'Updated permissions for role {serializer.instance.name}'
+            description=f'Droits du rôle modifiés : {serializer.instance.name}'
         )
 
     def perform_destroy(self, instance):
@@ -314,7 +381,7 @@ class RoleViewSet(viewsets.ModelViewSet):
             resource_type='Role',
             resource_id=instance.id,
             resource_name=name,
-            description=f'Deleted role {name}'
+            description=f'Rôle supprimé : {name}'
         )
 
 
@@ -393,7 +460,7 @@ class CompanyViewSet(viewsets.ModelViewSet):
             resource_id=serializer.instance.id,
             resource_name=serializer.instance.name,
             new_values=serializer.data,
-            description=f'Created company {serializer.instance.name}'
+            description=f'Compagnie créée : {serializer.instance.name}'
         )
 
         headers = self.get_success_headers(serializer.data)
@@ -498,7 +565,7 @@ class GareViewSet(viewsets.ModelViewSet):
             resource_id=serializer.instance.id,
             resource_name=serializer.instance.name,
             new_values=serializer.data,
-            description=f'Created gare {serializer.instance.name}'
+            description=f'Gare créée : {serializer.instance.name}'
         )
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -534,7 +601,7 @@ class GareViewSet(viewsets.ModelViewSet):
             resource_name=serializer.instance.name,
             old_values=old_data,
             new_values=new_data,
-            description=f'Updated gare {serializer.instance.name}'
+            description=f'Gare modifiée : {serializer.instance.name}'
         )
 
     def perform_destroy(self, instance):
@@ -551,14 +618,15 @@ class GareViewSet(viewsets.ModelViewSet):
             resource_type='Gare',
             resource_id=resource_id,
             resource_name=name,
-            description=f'Deleted gare {name}'
+            description=f'Gare supprimée : {name}'
         )
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
-    """Audit logs (ReadOnly avec filters)"""
+    """Journal d'activité (lecture seule). Filtres, recherche, dates, pagination optionnelle."""
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = PaginationJournal
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['action', 'resource_type', 'user', 'company']
     search_fields = ['resource_name', 'description', 'user__email']
@@ -567,9 +635,10 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         """Retourner les audit logs de la company de l'utilisateur courant"""
         user = self.request.user
-        if user.is_superuser:
-            return AuditLog.objects.all()
-        return AuditLog.objects.filter(company=user.company)
+        qs = AuditLog.objects.select_related('user', 'company')
+        if not user.is_superuser:
+            qs = qs.filter(company=user.company)
+        return filtrer_par_dates(qs, self.request.query_params)
 
     @action(detail=False, methods=['get'])
     def by_user(self, request):
@@ -612,3 +681,125 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         logs = self.get_queryset().filter(resource_type=resource_type)
         serializer = self.get_serializer(logs, many=True)
         return Response(serializer.data)
+
+
+class ConnexionLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Journal des connexions, réservé au Super Admin.
+    Filtres : evenement, motif_echec, source, company, user, date_debut, date_fin.
+    Recherche (?search=) : identifiant, IP, e-mail.
+    """
+    serializer_class = ConnexionLogSerializer
+    permission_classes = [IsAuthenticated, EstSuperAdmin]
+    pagination_class = PaginationJournal
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['evenement', 'motif_echec', 'source', 'company', 'user']
+    search_fields = ['identifiant', 'ip_address', 'user__email']
+    ordering = ['-created_at']
+
+    # Alerte : au moins SEUIL_ALERTE échecs sur un même identifiant en FENETRE_ALERTE
+    SEUIL_ALERTE = 5
+    FENETRE_ALERTE = timedelta(minutes=15)
+
+    def get_queryset(self):
+        qs = ConnexionLog.objects.select_related('user', 'company')
+        return filtrer_par_dates(qs, self.request.query_params)
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Chiffres du jour et alertes de tentatives d'intrusion."""
+        maintenant = timezone.now()
+        minuit = timezone.localtime(maintenant).replace(hour=0, minute=0, second=0, microsecond=0)
+        logs = ConnexionLog.objects.all()
+        connexions_jour = logs.filter(evenement='connexion', created_at__gte=minuit)
+
+        alertes = (
+            logs.filter(evenement='echec', created_at__gte=maintenant - self.FENETRE_ALERTE)
+            .values('identifiant')
+            .annotate(tentatives=Count('id'), derniere=Max('created_at'))
+            .filter(tentatives__gte=self.SEUIL_ALERTE)
+            .order_by('-tentatives')
+        )
+        return Response({
+            'connexions_aujourdhui': connexions_jour.count(),
+            'utilisateurs_actifs_aujourdhui': connexions_jour.exclude(user=None).values('user').distinct().count(),
+            'echecs_24h': logs.filter(evenement='echec', created_at__gte=maintenant - timedelta(hours=24)).count(),
+            'alertes': [
+                {**a, 'ips': sorted(set(
+                    logs.filter(evenement='echec', identifiant=a['identifiant'],
+                                created_at__gte=maintenant - self.FENETRE_ALERTE)
+                    .exclude(ip_address=None).values_list('ip_address', flat=True)
+                ))}
+                for a in alertes
+            ],
+            'seuil_alerte': self.SEUIL_ALERTE,
+            'fenetre_alerte_minutes': int(self.FENETRE_ALERTE.total_seconds() // 60),
+        })
+
+
+class PlateformeStatsView(viewsets.ViewSet):
+    """
+    Chiffres de toute la plateforme pour le tableau de bord du Super Admin :
+    totaux, une ligne par compagnie, et les compagnies à configurer.
+    """
+    permission_classes = [IsAuthenticated, EstSuperAdmin]
+    ROLES_RESPONSABLES = ['Administrateur', 'Manager']
+
+    def list(self, request):
+        from apps.accounts.models import ProfilClient
+        from apps.reservation_billets.models import Billet
+
+        depuis = timezone.now() - timedelta(days=30)
+        billets = (
+            Billet.objects.filter(emis_le__gte=depuis)
+            .exclude(statut_billet=Billet.StatutBillet.ANNULE)
+        )
+        ventes = {
+            v['trajet__company']: v
+            for v in billets.values('trajet__company').annotate(
+                nb=Count('id'),
+                recettes=Sum('prix', filter=Q(statut_paiement=Billet.StatutPaiement.PAYE)),
+            )
+        }
+
+        employe_actif = Q(users__is_active=True)
+        responsable = employe_actif & (Q(users__is_staff=True) | Q(users__roles__name__in=self.ROLES_RESPONSABLES))
+        compagnies = Company.objects.annotate(
+            nb_gares=Count('gares', filter=Q(gares__is_active=True), distinct=True),
+            nb_employes=Count('users', filter=employe_actif, distinct=True),
+            nb_responsables=Count('users', filter=responsable, distinct=True),
+        ).order_by('name')
+
+        lignes = []
+        for c in compagnies:
+            v = ventes.get(c.id, {})
+            manque = []
+            if c.nb_gares == 0:
+                manque.append('Aucune gare')
+            if c.nb_responsables == 0:
+                manque.append('Aucun responsable')
+            lignes.append({
+                'id': str(c.id),
+                'nom': c.name,
+                'active': c.is_active,
+                'creee_le': c.created_at,
+                'gares': c.nb_gares,
+                'employes': c.nb_employes,
+                'billets_30j': v.get('nb', 0),
+                'recettes_30j': v.get('recettes') or 0,
+                'a_configurer': manque,
+            })
+
+        return Response({
+            'totaux': {
+                'compagnies': len(lignes),
+                'compagnies_actives': sum(1 for l in lignes if l['active']),
+                'gares': Gare.objects.filter(is_active=True).count(),
+                'employes': CustomUser.objects.filter(company__isnull=False, is_active=True).count(),
+                'clients': ProfilClient.objects.count(),
+                'billets_30j': sum(l['billets_30j'] for l in lignes),
+                'recettes_30j': sum(l['recettes_30j'] for l in lignes),
+            },
+            'compagnies': lignes,
+            'a_configurer': [l for l in lignes if l['a_configurer'] and l['active']],
+        })

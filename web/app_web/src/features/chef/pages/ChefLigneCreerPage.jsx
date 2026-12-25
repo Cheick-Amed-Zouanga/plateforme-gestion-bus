@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import apiFetch from "../../../shared/services/api";
 import Modal from "../../../shared/components/Modal";
+import { Check } from "lucide-react";
 
 const VILLES = [
   "Ouagadougou", "Bobo-Dioulasso", "Koudougou", "Banfora", "Ouahigouya",
@@ -241,7 +242,7 @@ function EtapeArrets({ infos, arretsPotentiels, onRetour, onSuccess }) {
                 <div style={st.arretHeader} onClick={() => toggle(arret.ville)}>
                   <div style={st.checkboxWrap}>
                     <div style={{ ...st.checkbox, ...(sel.selected ? st.checkboxActif : {}) }}>
-                      {sel.selected && <span style={st.checkMark}>✓</span>}
+                      {sel.selected && <span style={st.checkMark}><Check size={14} /></span>}
                     </div>
                   </div>
                   <div style={{ flex: 1 }}>

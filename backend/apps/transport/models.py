@@ -4,7 +4,7 @@ from django.dispatch import receiver
 from apps.iam.models import Company
 
 
-# ⚠️ DEPRECATED: CompagnieTransport - Utiliser Company (iam.models) à la place
+# DEPRECATED: CompagnieTransport - Utiliser Company (iam.models) à la place
 # Conservé pour la migration de données
 class CompagnieTransport(models.Model):
     nom         = models.CharField(max_length=150, unique=True)
@@ -18,16 +18,75 @@ class CompagnieTransport(models.Model):
         return self.nom
 
 
+class Chauffeur(models.Model):
+    """Chauffeur d'une compagnie. Pas de compte : c'est une fiche gérée par la compagnie.
+    Les voyageurs voient son prénom, sa photo, son expérience et sa note de conduite."""
+    company           = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='chauffeurs')
+    prenom            = models.CharField(max_length=80)
+    nom               = models.CharField(max_length=80)
+    photo             = models.ImageField(upload_to='chauffeurs/', null=True, blank=True)
+    telephone         = models.CharField(max_length=30, blank=True)
+    annees_experience = models.PositiveSmallIntegerField(default=0)
+    actif             = models.BooleanField(default=True)
+    date_creation     = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name        = 'Chauffeur'
+        verbose_name_plural = 'Chauffeurs'
+        ordering            = ['prenom', 'nom']
+
+    def __str__(self):
+        return self.nom_complet
+
+    @property
+    def nom_complet(self):
+        return f"{self.prenom} {self.nom}".strip()
+
+    @property
+    def nom_public(self):
+        """Ce que voit le voyageur : prénom et initiale du nom."""
+        return f"{self.prenom} {self.nom[:1]}.".strip() if self.nom else self.prenom
+
+
 class Bus(models.Model):
     class TypeBus(models.TextChoices):
         STANDARD = 'STANDARD', 'Standard'
         VIP      = 'VIP',      'VIP'
+
+    class Etat(models.TextChoices):
+        NEUF     = 'NEUF',     'Neuf'
+        TRES_BON = 'TRES_BON', 'Très bon état'
+        BON      = 'BON',      'Bon état'
+        CORRECT  = 'CORRECT',  'État correct'
 
     company         = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='bus', null=True, blank=True)
     immatriculation = models.CharField(max_length=50, unique=True)
     type_bus        = models.CharField(max_length=20, choices=TypeBus.choices, default=TypeBus.STANDARD)
     capacite        = models.PositiveIntegerField(default=0)
     actif           = models.BooleanField(default=True)
+
+    # Ce que le voyageur peut comparer
+    etat                  = models.CharField(max_length=10, choices=Etat.choices, default=Etat.BON)
+    annee_mise_en_service = models.PositiveSmallIntegerField(null=True, blank=True)
+    climatisation         = models.BooleanField(default=False)
+    wifi                  = models.BooleanField(default=False)
+    prises                = models.BooleanField(default=False, help_text='Prises électriques ou USB')
+    toilettes             = models.BooleanField(default=False)
+    chauffeur_habituel    = models.ForeignKey(
+        'transport.Chauffeur', on_delete=models.SET_NULL,
+        related_name='bus_habituels', null=True, blank=True,
+    )
+
+    # Rang de l'état, du meilleur (4) au moins bon (1), pour trier
+    RANG_ETAT = {'NEUF': 4, 'TRES_BON': 3, 'BON': 2, 'CORRECT': 1}
+
+    @property
+    def equipements(self):
+        noms = [
+            ('climatisation', 'Climatisation'), ('wifi', 'Wifi'),
+            ('prises', 'Prises'), ('toilettes', 'Toilettes'),
+        ]
+        return [libelle for champ, libelle in noms if getattr(self, champ)]
 
     class Meta:
         verbose_name        = 'Bus'
@@ -183,6 +242,8 @@ class Trajet(models.Model):
     ligne          = models.ForeignKey('transport.Ligne',              on_delete=models.PROTECT,  related_name='trajets')
     bus            = models.ForeignKey('transport.Bus',                on_delete=models.PROTECT,  related_name='trajets')
     controleur     = models.ForeignKey('accounts.ProfilEmploye',       on_delete=models.SET_NULL, related_name='trajets_assignes', null=True, blank=True)
+    # Chauffeur de ce départ ; vide = chauffeur habituel du bus
+    chauffeur      = models.ForeignKey('transport.Chauffeur',           on_delete=models.SET_NULL, related_name='trajets', null=True, blank=True)
     horaire        = models.ForeignKey(
         'transport.HoraireLigne', on_delete=models.SET_NULL,
         related_name='trajets', null=True, blank=True,
@@ -203,6 +264,10 @@ class Trajet(models.Model):
 
     def __str__(self):
         return f"Trajet {self.id} ({self.ligne})"
+
+    @property
+    def chauffeur_effectif(self):
+        return self.chauffeur or (self.bus.chauffeur_habituel if self.bus_id else None)
 
 
 class Tarif(models.Model):

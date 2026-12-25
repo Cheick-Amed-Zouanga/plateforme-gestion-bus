@@ -17,6 +17,7 @@ eggs/
 lib/
 lib64/
 !mobile/app_mobile/lib/
+!web/app_web/src/lib/
 parts/
 sdist/
 var/

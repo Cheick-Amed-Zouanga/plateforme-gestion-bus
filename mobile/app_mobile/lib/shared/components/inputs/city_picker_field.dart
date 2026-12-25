@@ -2,6 +2,20 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
+/// Ouvre la liste des villes (avec recherche) et renvoie la ville choisie.
+Future<String?> showCityPickerSheet(
+  BuildContext context, {
+  required List<String> cities,
+  String selected = '',
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _CityPickerModal(cities: cities, selectedCity: selected),
+  );
+}
+
 class CityPickerField extends StatefulWidget {
   final String? value;
   final List<String> cities;

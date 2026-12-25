@@ -148,7 +148,7 @@ export function SupportTicketsPage() {
       label: 'Priorité',
       render: (priorite: string) => (
         <Badge variant={getPrioriteColor(priorite)}>
-          {priorite === 'haute' ? '🔴' : priorite === 'moyenne' ? '🟡' : '🟢'} {priorite}
+          {priorite}
         </Badge>
       ),
     },

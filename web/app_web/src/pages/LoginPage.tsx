@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Mail, Lock, Loader2, AlertCircle } from 'lucide-react'
+import { Mail, Lock, Loader2, AlertCircle, Bus } from 'lucide-react'
 
 interface LoginCredentials {
   email: string
@@ -64,7 +64,7 @@ export function LoginPage() {
         {/* Logo & Header */}
         <div className="text-center mb-8">
           <div className="inline-block bg-slate-700 p-3 rounded-lg mb-4">
-            <div className="text-white text-2xl font-bold">🚌</div>
+            <Bus className="h-7 w-7 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">Transport Manager</h1>
           <p className="text-slate-400">Plateforme de gestion du transport</p>
@@ -141,15 +141,15 @@ export function LoginPage() {
               <p className="text-sm font-medium text-slate-700 mb-3">Identifiants de test:</p>
               <div className="space-y-2 text-xs text-slate-600">
                 <div className="p-2 bg-slate-50 rounded">
-                  <p className="font-medium">👑 Super Admin</p>
+                  <p className="font-medium">Super Admin</p>
                   <p>superadmin@platform.com / superadmin@2024</p>
                 </div>
                 <div className="p-2 bg-slate-50 rounded">
-                  <p className="font-medium">🏢 Dakar Transport</p>
+                  <p className="font-medium">Dakar Transport</p>
                   <p>admin@dakar-transport.com / admin@2024</p>
                 </div>
                 <div className="p-2 bg-slate-50 rounded">
-                  <p className="font-medium">🏢 Senegal Express</p>
+                  <p className="font-medium">Senegal Express</p>
                   <p>admin@senegal-express.com / admin@2024</p>
                 </div>
               </div>

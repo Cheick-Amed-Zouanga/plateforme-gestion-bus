@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { Camera, Check, AlertTriangle, X } from "lucide-react";
 
 // Scan result types
 const TYPE = { IDLE: 0, OK: 1, DEJA: 2, REFUSE: 3 };
@@ -142,7 +143,7 @@ export default function ControleurValidationBilletPage() {
               />
               {!scannerOn && (
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#6B7280", flexDirection: "column", gap: "12px" }}>
-                  <div style={{ fontSize: "48px" }}>📷</div>
+                  <Camera size={48} />
                   <span style={{ fontSize: "13px" }}>Caméra inactive</span>
                 </div>
               )}
@@ -205,7 +206,7 @@ export default function ControleurValidationBilletPage() {
                 backgroundColor: type === TYPE.OK ? "#1B3A2D" : type === TYPE.DEJA ? "#2D1A0A" : "#2D1117",
                 color: type === TYPE.OK ? "#26C2A1" : type === TYPE.DEJA ? "#F0883E" : "#E11D48",
               }}>
-                {type === TYPE.OK ? "✓" : type === TYPE.DEJA ? "⚠" : "✗"}
+                {type === TYPE.OK ? <Check size={24} /> : type === TYPE.DEJA ? <AlertTriangle size={24} /> : <X size={24} />}
               </div>
               <div>
                 <p style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: type === TYPE.OK ? "#26C2A1" : type === TYPE.DEJA ? "#F0883E" : "#E11D48" }}>

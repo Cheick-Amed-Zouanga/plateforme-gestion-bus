@@ -14,7 +14,7 @@ class WelcomePage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.background, AppColors.surface],
+            colors: [AppColors.brandStrong, AppColors.brandDark],
           ),
         ),
         child: SafeArea(
@@ -45,8 +45,8 @@ class WelcomePage extends StatelessWidget {
                 const Spacer(),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryBlue,
-                    foregroundColor: AppColors.ink,
+                    backgroundColor: AppColors.white,
+                    foregroundColor: AppColors.brandStrong,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

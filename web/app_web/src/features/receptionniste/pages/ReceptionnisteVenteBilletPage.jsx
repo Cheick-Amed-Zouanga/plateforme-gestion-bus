@@ -4,6 +4,7 @@ import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
 import BusSeatPlan from "../../../shared/components/BusSeatPlan";
+import { Check, Clock, Printer } from "lucide-react";
 
 const STEPS = ["Trajet", "Sièges", "Passager", "Confirmation"];
 
@@ -272,7 +273,7 @@ export default function ReceptionnisteVenteBilletPage() {
                       onChange={() => setForm(f => ({ ...f, statut_paiement: opt.value }))}
                       style={{ display: "none" }}
                     />
-                    <span style={{ fontSize: "18px" }}>{opt.value === "PAYE" ? "✓" : "⏳"}</span>
+                    <span style={{ fontSize: "18px" }}>{opt.value === "PAYE" ? <Check size={18} /> : <Clock size={18} />}</span>
                     <span style={{ fontSize: "14px", fontWeight: "600" }}>{opt.label}</span>
                   </label>
                 ))}
@@ -291,7 +292,7 @@ export default function ReceptionnisteVenteBilletPage() {
         {/* ── STEP 3 : Confirmation + Téléchargement ── */}
         {step === 3 && billet && (
           <div style={st.card}>
-            <div style={st.successIcon}>✓</div>
+            <div style={st.successIcon}><Check size={28} /></div>
             <h3 style={{ ...st.cardTitle, textAlign: "center", color: "#26C2A1" }}>Billet émis avec succès</h3>
 
             <div style={st.billetBox}>
@@ -319,7 +320,7 @@ export default function ReceptionnisteVenteBilletPage() {
               {/* Badges statut */}
               <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap", marginBottom: "14px" }}>
                 <span style={{ ...st.statutBadge, backgroundColor: billet.statut_paiement === "PAYE" ? "#1B3A2D" : "#2D1A0A", color: billet.statut_paiement === "PAYE" ? "#26C2A1" : "#F0883E", borderColor: billet.statut_paiement === "PAYE" ? "#26C2A1" : "#F0883E" }}>
-                  {billet.statut_paiement === "PAYE" ? "✓ Payé" : "⏳ En attente"}
+                  {billet.statut_paiement === "PAYE" ? "Payé" : "En attente"}
                 </span>
                 <span style={{ ...st.statutBadge, backgroundColor: "#EEF2F7", color: "#6B7280", borderColor: "#E5E7EB" }}>
                   {billet.source_display ?? billet.source}
@@ -357,7 +358,7 @@ export default function ReceptionnisteVenteBilletPage() {
             <div style={st.btnRow}>
               <button style={st.btnSecondary} onClick={() => navigate("/receptionniste")}>Tableau de bord</button>
               <button style={st.btnDownload} onClick={() => imprimerBillet(billet)}>
-                🖨 Imprimer / Télécharger
+                <Printer size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Imprimer / Télécharger
               </button>
               <button style={st.btnPrimary} onClick={handleNouveauBillet}>Nouveau billet</button>
             </div>

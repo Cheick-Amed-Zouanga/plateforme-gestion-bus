@@ -39,3 +39,25 @@ class LienPartagePosition(models.Model):
 
     def __str__(self) -> str:
         return f"LienPartagePosition({self.telephone_destinataire})"
+
+
+class EscalePassee(models.Model):
+    """
+    Escale signalée par le contrôleur pendant un trajet (« bus passé à Koudougou »).
+    Donne une position approximative du bus, en attendant le GPS en direct.
+    """
+    trajet = models.ForeignKey('transport.Trajet', on_delete=models.CASCADE, related_name='escales_passees')
+    arret = models.ForeignKey('transport.ArretLigne', on_delete=models.CASCADE, related_name='passages')
+    signalee_par = models.ForeignKey('accounts.ProfilEmploye', on_delete=models.SET_NULL, null=True, blank=True)
+    passee_le = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Escale passée'
+        verbose_name_plural = 'Escales passées'
+        ordering = ['-passee_le']
+        constraints = [
+            models.UniqueConstraint(fields=['trajet', 'arret'], name='uniq_escale_trajet_arret'),
+        ]
+
+    def __str__(self) -> str:
+        return f"EscalePassee(trajet={self.trajet_id}, arret={self.arret_id})"

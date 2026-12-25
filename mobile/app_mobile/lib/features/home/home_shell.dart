@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/storage/session_storage.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/login_page.dart';
-import '../search/search_page.dart';
-import '../settings/settings_page.dart';
+import '../help/help_page.dart';
+import '../profile/profile_page.dart';
+import '../sav/my_sav_tickets_page.dart';
 import '../tickets/my_tickets_page.dart';
 import 'home_page.dart';
 
@@ -21,10 +22,12 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _menus = [
     (icon: Icons.home_rounded, label: 'Accueil'),
-    (icon: Icons.search_rounded, label: 'Rechercher'),
-    (icon: Icons.confirmation_number_rounded, label: 'Mes billets'),
-    (icon: Icons.settings_rounded, label: 'Paramètres'),
+    (icon: Icons.confirmation_number_outlined, label: 'Mes billets'),
+    (icon: Icons.help_outline_rounded, label: 'Aide'),
+    (icon: Icons.person_outline_rounded, label: 'Profil'),
   ];
+
+  static const _titres = ['', 'Mes billets', 'Aide', 'Mon profil'];
 
   @override
   void initState() {
@@ -45,14 +48,32 @@ class _HomeShellState extends State<HomeShell> {
 
   void _select(int i) => setState(() => _index = i);
 
+  void _ouvrirReclamations() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Mes réclamations')),
+          body: MySavTicketsPage(
+            isGuest: _isGuest,
+            onNeedAuth: () {
+              Navigator.pop(ctx);
+              _askAuth();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _body() {
     switch (_index) {
       case 1:
-        return const SearchPage();
-      case 2:
         return MyTicketsPage(isGuest: _isGuest, onNeedAuth: _askAuth);
+      case 2:
+        return HelpPage(onContact: _ouvrirReclamations);
       case 3:
-        return SettingsPage(
+        return ProfilePage(
           isGuest: _isGuest,
           username: _username,
           onChanged: _loadSession,
@@ -61,9 +82,10 @@ class _HomeShellState extends State<HomeShell> {
       default:
         return HomePage(
           isGuest: _isGuest,
-          onSearch: () => _select(1),
-          onTickets: () => _select(2),
-          onSettings: () => _select(3),
+          username: _username,
+          onTickets: () => _select(1),
+          onHelp: () => _select(2),
+          onReclamations: _ouvrirReclamations,
         );
     }
   }
@@ -79,55 +101,42 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('TERRASO'),
-        automaticallyImplyLeading: false,
-        actions: [
-          if (_isGuest)
-            TextButton(
-              onPressed: () async {
-                await Navigator.pushNamed(context, '/login');
-                if (!mounted) return;
-                await _loadSession();
-              },
-              child: const Text('Connexion'),
+      // L'accueil a son propre en-tête ; les autres onglets ont une barre de titre.
+      appBar: _index == 0
+          ? null
+          : AppBar(
+              title: Text(_titres[_index]),
+              automaticallyImplyLeading: false,
+              actions: [
+                if (_isGuest)
+                  TextButton(
+                    onPressed: () async {
+                      await Navigator.pushNamed(context, '/login');
+                      if (!mounted) return;
+                      await _loadSession();
+                    },
+                    child: const Text('Connexion'),
+                  ),
+              ],
             ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Padding(
-              // Espace pour la nav flottante
-              padding: EdgeInsets.only(bottom: 72 + bottomInset),
-              child: _body(),
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12 + bottomInset,
-            child: _FloatingBottomNav(
-              menus: _menus,
-              selected: _index,
-              onSelect: _select,
-            ),
-          ),
-        ],
+      body: _body(),
+      bottomNavigationBar: _BottomNav(
+        menus: _menus,
+        selected: _index,
+        onSelect: _select,
       ),
     );
   }
 }
 
-class _FloatingBottomNav extends StatelessWidget {
+/// Barre du bas : icône et libellé, un point au-dessus de l'onglet actif.
+class _BottomNav extends StatelessWidget {
   final List<({IconData icon, String label})> menus;
   final int selected;
   final ValueChanged<int> onSelect;
 
-  const _FloatingBottomNav({
+  const _BottomNav({
     required this.menus,
     required this.selected,
     required this.onSelect,
@@ -135,74 +144,56 @@ class _FloatingBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      elevation: 16,
-      shadowColor: Colors.black.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(24),
-      color: AppColors.surface,
-      child: Container(
-        height: 68,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.borderGrey),
-        ),
-        child: Row(
-          children: List.generate(menus.length, (i) {
-            final m = menus[i];
-            final active = selected == i;
-            return Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => onSelect(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? AppColors.primaryBlue.withValues(alpha: 0.1)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.borderGrey)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: List.generate(menus.length, (i) {
+              final m = menus[i];
+              final active = selected == i;
+              final color = active ? AppColors.primaryBlue : AppColors.textGrey;
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onSelect(i),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        m.icon,
-                        size: 22,
-                        color: active ? AppColors.primaryBlue : AppColors.textGrey,
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: active ? AppColors.primaryBlue : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
+                      Icon(m.icon, size: 24, color: color),
+                      const SizedBox(height: 3),
                       Text(
                         m.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                          color: active ? AppColors.primaryBlue : AppColors.textGrey,
+                          color: color,
                         ),
                       ),
-                      if (active) ...[
-                        const SizedBox(height: 2),
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryBlue,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+          ),
         ),
       ),
     );
   }
 }
-

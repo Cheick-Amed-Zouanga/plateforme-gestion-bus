@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import apiFetch from '../services/api'
 
 /**
  * Infos utilisateur courant (IAM) + permissions + déconnexion.
@@ -36,7 +37,17 @@ export function useDashboardUser() {
     return names.some(n => permissions.includes(n))
   }, [isSuperAdmin, permissions])
 
-  const handleLogout = useCallback(() => {
+  const handleLogout = useCallback(async () => {
+    // Prévient le serveur (historique des connexions + invalidation du jeton).
+    // Si le serveur ne répond pas, on déconnecte quand même localement.
+    try {
+      await apiFetch('/iam/auth/logout/', {
+        method: 'POST',
+        body: JSON.stringify({ refresh: localStorage.getItem('refresh_token') }),
+      })
+    } catch {
+      // ignoré : la déconnexion locale suffit
+    }
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
     localStorage.removeItem('user')

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import apiFetch from '@/shared/services/api'
 import { useDashboardUser } from '@/shared/hooks/useDashboardUser'
+import { canAccessPath, hasPermission } from '@/app/navigation'
 
 interface DashboardStats {
   companies: number
@@ -50,7 +51,8 @@ export function Dashboard({ userRole = 'admin', userEmail = 'admin@company.com',
 
   useEffect(() => {
     let cancelled = false
-    const can = (name: string) => isSuperAdmin || permissions.includes(name)
+    // Super Admin : seules les données plateforme sont chargées (pas de compagnie).
+    const can = (name: string) => hasPermission(name, { isSuperAdmin, permissions })
 
     async function charger() {
       setLoading(true)
@@ -134,7 +136,10 @@ export function Dashboard({ userRole = 'admin', userEmail = 'admin@company.com',
     // eslint-disable-next-line react-hooks/exhaustive-deps -- permsKey stabilise permissions
   }, [isSuperAdmin, permsKey])
 
-  const can = (name: string) => isSuperAdmin || permissions.includes(name)
+  const access = { isSuperAdmin, permissions }
+  const can = (name: string) => hasPermission(name, access)
+  // Un raccourci n'apparaît que si la page cible est ouvrable (mêmes règles que le menu).
+  const canOpen = (href: string) => canAccessPath(href, access)
 
   if (loading || !stats) {
     return (
@@ -203,37 +208,37 @@ export function Dashboard({ userRole = 'admin', userEmail = 'admin@company.com',
           <Card className="p-6">
             <h3 className="mb-4 text-lg font-semibold text-slate-900">Actions rapides</h3>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(isSuperAdmin || can('company.create') || can('company.read')) && (
+              {canOpen('/dashboard/settings/company') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/settings/company')}>
                   {isSuperAdmin ? 'Gérer les compagnies' : 'Ma compagnie'}
                 </Button>
               )}
-              {(can('trajet.create') || can('trajet.read')) && (
+              {canOpen('/dashboard/transport/trajets') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/transport/trajets')}>
                   Trajets
                 </Button>
               )}
-              {(can('bus.create') || can('bus.read')) && (
+              {canOpen('/dashboard/transport/bus') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/transport/bus')}>
                   Bus
                 </Button>
               )}
-              {can('billet.read') && (
+              {canOpen('/dashboard/transport/tickets') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/transport/tickets')}>
                   Billets
                 </Button>
               )}
-              {can('iam.read') && (
+              {canOpen('/dashboard/iam/users') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/iam/users')}>
-                  Utilisateurs IAM
+                  Utilisateurs
                 </Button>
               )}
-              {(can('rapport.read') || can('paiement.read')) && (
+              {canOpen('/dashboard/finances/reports') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/finances/reports')}>
                   Rapports
                 </Button>
               )}
-              {can('sav.read') && (
+              {canOpen('/dashboard/support/tickets') && (
                 <Button variant="outline" className="justify-start" onClick={() => navigate('/dashboard/support/tickets')}>
                   Support SAV
                 </Button>
@@ -241,7 +246,7 @@ export function Dashboard({ userRole = 'admin', userEmail = 'admin@company.com',
             </div>
           </Card>
 
-          {(isSuperAdmin || can('gare.read') || can('gare.create') || can('company.create')) && (
+          {(isSuperAdmin ? canOpen('/dashboard/settings/company') : canOpen('/dashboard/settings/gares')) && (
             <Card className="p-6">
               <h3 className="mb-2 text-lg font-semibold text-slate-900">Raccourcis métier</h3>
               <p className="mb-4 text-sm text-slate-600">

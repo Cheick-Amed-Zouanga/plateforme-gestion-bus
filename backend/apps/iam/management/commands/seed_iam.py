@@ -75,6 +75,10 @@ PERMISSIONS_DATA = [
     ('sav', 'read', 'Voir les tickets support'),
     ('sav', 'update', 'Traiter un ticket support'),
     ('sav', 'delete', 'Supprimer un ticket support'),
+    # Clients (consultation seulement : fiche client et réservations)
+    ('client', 'read', 'Voir les clients et leurs réservations'),
+    # Messagerie interne (SAV <-> managers / réceptionnistes)
+    ('messagerie', 'read', 'Utiliser la messagerie interne'),
 
     # IAM (comptes utilisateurs de la compagnie)
     ('iam', 'create', 'Créer un utilisateur'),
@@ -131,6 +135,8 @@ ROLES_DATA = [
             'paiement.read',
             'rapport.read',
             'sav.read', 'sav.create', 'sav.update',
+            'client.read',
+            'messagerie.read',
             'audit.read',
             'dashboard.read',
         ),
@@ -163,6 +169,7 @@ ROLES_DATA = [
             'ligne.read',
             'gare.read',
             'bus.read',
+            'messagerie.read',
             'dashboard.read',
         ),
     },
@@ -186,6 +193,11 @@ ROLES_DATA = [
             'paiement.read', 'paiement.update',
             'trajet.read',
             'gare.read',
+            # Consultation seule : bus, lignes, clients (aucune modification)
+            'bus.read',
+            'ligne.read',
+            'client.read',
+            'messagerie.read',
             'rapport.read',
             'sav.create', 'sav.read', 'sav.update',
             'dashboard.read',

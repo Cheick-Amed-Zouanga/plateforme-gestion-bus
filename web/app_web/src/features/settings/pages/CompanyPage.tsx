@@ -3,7 +3,7 @@ import { AdminLayout } from '@/components/shared/AdminLayout'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
-import { Building2, Mail, Phone, MapPin } from 'lucide-react'
+import { Building2, Mail, Phone, MapPin, CheckCircle } from 'lucide-react'
 
 export function CompanyPage() {
   const { user: currentUser, company } = useAuth()
@@ -33,7 +33,7 @@ export function CompanyPage() {
 
         {saved && (
           <Card className="p-4 bg-green-50 border-green-200">
-            <p className="text-green-900">✓ Paramètres sauvegardés avec succès</p>
+            <p className="text-green-900"><CheckCircle className="mr-2 inline h-4 w-4" />Paramètres sauvegardés avec succès</p>
           </Card>
         )}
 

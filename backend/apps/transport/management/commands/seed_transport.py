@@ -224,7 +224,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         nb_departs = options['nb_departs']
-        self.stdout.write('🚌 Seeding transport (bus / lignes / horaires)...\n')
+        self.stdout.write('Seeding transport (bus / lignes / horaires)...\n')
 
         companies = {
             c.slug: c
@@ -232,7 +232,7 @@ class Command(BaseCommand):
         }
         if len(companies) < 5:
             self.stdout.write(self.style.ERROR(
-                f'❌ Seulement {len(companies)} compagnie(s) trouvée(s). '
+                f'Seulement {len(companies)} compagnie(s) trouvée(s). '
                 'Lance d\'abord: python manage.py seed_users'
             ))
             return
@@ -257,10 +257,10 @@ class Command(BaseCommand):
                     total_tarifs += n_tarifs
                     total_horaires += n_hor
 
-        self.stdout.write('\n📅 Matérialisation des départs...')
+        self.stdout.write('\nMatérialisation des départs...')
         result = generer_tous_horaires(nb_departs=nb_departs)
         self.stdout.write(self.style.SUCCESS(
-            f"\n✅ Transport seed OK\n"
+            f"\nTransport seed OK\n"
             f"   Compagnies : {len(companies)}\n"
             f"   Lignes     : {total_lignes}\n"
             f"   Tarifs     : {total_tarifs}\n"
@@ -270,9 +270,9 @@ class Command(BaseCommand):
         ))
         if result.get('erreurs'):
             for e in result['erreurs']:
-                self.stdout.write(self.style.WARNING(f'   ⚠ {e}'))
+                self.stdout.write(self.style.WARNING(f'   ! {e}'))
 
-        self.stdout.write('🔎 Exemples de recherches mobile :')
+        self.stdout.write('Exemples de recherches mobile :')
         self.stdout.write('   • Ouagadougou → Bobo-Dioulasso')
         self.stdout.write('   • Ouagadougou → Banfora')
         self.stdout.write('   • Bobo-Dioulasso → Banfora')
@@ -308,7 +308,7 @@ class Command(BaseCommand):
                 Siege.objects.bulk_create(to_create)
 
             created_buses.append(bus)
-            mark = '✓' if created else '→'
+            mark = '+' if created else '→'
             self.stdout.write(
                 f'  {mark} Bus {bus.immatriculation} ({type_bus}, {bus.sieges.count()} sièges)'
             )
@@ -319,7 +319,7 @@ class Command(BaseCommand):
         villes = route['villes']
         for v in villes:
             if v not in VILLES:
-                self.stdout.write(self.style.ERROR(f'  ❌ Ville inconnue: {v}'))
+                self.stdout.write(self.style.ERROR(f'  Ville inconnue: {v}'))
                 return None, 0, 0
 
         ligne, created = Ligne.objects.get_or_create(
@@ -369,7 +369,7 @@ class Command(BaseCommand):
             ligne.recalculer_temps()
 
         arrets = list(ligne.arrets.order_by('ordre'))
-        mark = '✓' if created else '→'
+        mark = '+' if created else '→'
         self.stdout.write(
             f'  {mark} Ligne {ligne.code} ({len(arrets)} arrêts) — {company.name}'
         )

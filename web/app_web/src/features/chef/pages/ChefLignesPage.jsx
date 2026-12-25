@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import apiFetch from "../../../shared/services/api";
 import Modal from "../../../shared/components/Modal";
 import { ChefLigneCreerForm } from "./ChefLigneCreerPage";
+import { Check, X } from "lucide-react";
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -125,8 +126,8 @@ export default function ChefLignesPage() {
                             onChange={e => setEditNom(p => ({ ...p, [l.id]: e.target.value }))}
                             autoFocus
                           />
-                          <button style={st.btnOk} onClick={() => modifierNom(l, nvNom)} disabled={en_cours}>✓</button>
-                          <button style={st.btnAnnuler} onClick={() => setEditNom(p => ({ ...p, [l.id]: undefined }))}>✕</button>
+                          <button style={st.btnOk} onClick={() => modifierNom(l, nvNom)} disabled={en_cours}><Check size={16} /></button>
+                          <button style={st.btnAnnuler} onClick={() => setEditNom(p => ({ ...p, [l.id]: undefined }))}><X size={16} /></button>
                         </span>
                       ) : (
                         l.nom

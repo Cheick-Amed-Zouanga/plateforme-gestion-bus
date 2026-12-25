@@ -20,34 +20,34 @@ ThemeData authTheme(BuildContext context) {
   final base = Theme.of(context);
   return base.copyWith(
     scaffoldBackgroundColor: AuthPalette.background,
-    textTheme: GoogleFonts.manropeTextTheme(
+    textTheme: GoogleFonts.poppinsTextTheme(
       base.textTheme,
-    ).apply(bodyColor: Colors.white, displayColor: Colors.white),
+    ).apply(bodyColor: AuthPalette.ink, displayColor: AuthPalette.ink),
     colorScheme: base.colorScheme.copyWith(
       primary: AuthPalette.forest,
       surface: AuthPalette.background,
-      onSurface: Colors.white,
+      onSurface: AuthPalette.ink,
       error: AuthPalette.error,
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AuthPalette.forest,
-        textStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AuthPalette.panel,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
-      hintStyle: GoogleFonts.manrope(color: AuthPalette.body, fontSize: 15),
+      hintStyle: GoogleFonts.poppins(color: AuthPalette.body, fontSize: 15),
       border: _border(AuthPalette.border),
       enabledBorder: _border(AuthPalette.border),
       focusedBorder: _border(AuthPalette.forest, width: 1.5),
       errorBorder: _border(AuthPalette.error),
       focusedErrorBorder: _border(AuthPalette.error, width: 1.5),
-      errorStyle: GoogleFonts.manrope(
+      errorStyle: GoogleFonts.poppins(
         fontSize: 12,
-        color: const Color(0xFFFF8F86),
+        color: AuthPalette.error,
       ),
       suffixIconColor: AuthPalette.body,
     ),
@@ -73,7 +73,7 @@ class AuthWordmark extends StatelessWidget {
       children: [
         Text(
           'TERRASO',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.poppins(
             color: color,
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -97,7 +97,7 @@ class AuthFieldLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 7),
     child: Text(
       text.toUpperCase(),
-      style: GoogleFonts.manrope(
+      style: GoogleFonts.poppins(
         color: AuthPalette.body,
         fontSize: 10,
         fontWeight: FontWeight.w800,
@@ -126,10 +126,10 @@ class AuthPrimaryButton extends StatelessWidget {
       onPressed: loading ? null : onPressed,
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.fromLTRB(22, 0, 7, 0),
-        backgroundColor: AuthPalette.cloud,
-        foregroundColor: AuthPalette.ink,
-        disabledBackgroundColor: AuthPalette.cloud.withValues(alpha: .55),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        backgroundColor: AuthPalette.forest,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: AuthPalette.forest.withValues(alpha: .55),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       child: loading
           ? const SizedBox(
@@ -137,7 +137,7 @@ class AuthPrimaryButton extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AuthPalette.forest,
+                color: Colors.white,
               ),
             )
           : Row(
@@ -146,7 +146,7 @@ class AuthPrimaryButton extends StatelessWidget {
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
@@ -156,7 +156,7 @@ class AuthPrimaryButton extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: const BoxDecoration(
-                    color: AuthPalette.forest,
+                    color: AppColors.brandStrong,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -186,7 +186,7 @@ class AuthErrorBanner extends StatelessWidget {
     ),
     child: Text(
       message,
-      style: GoogleFonts.manrope(color: const Color(0xFFFFB4AE), fontSize: 13),
+      style: GoogleFonts.poppins(color: AuthPalette.error, fontSize: 13),
     ),
   );
 }

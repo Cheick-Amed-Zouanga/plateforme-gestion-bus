@@ -135,11 +135,6 @@ export default function PaymentsPage() {
           </label>
         </div>
 
-        {isSuperAdmin && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connectez-vous en Manager / Comptable d’une compagnie pour voir les paiements du tenant.
-          </div>
-        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>

@@ -90,8 +90,8 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Text(
                             'Ravi de vous revoir.',
-                            style: GoogleFonts.manrope(
-                              color: Colors.white,
+                            style: GoogleFonts.poppins(
+                              color: AuthPalette.ink,
                               fontSize: 29,
                               height: 1.08,
                               letterSpacing: -1,
@@ -101,7 +101,7 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: 7),
                           Text(
                             'Retrouvez vos trajets et vos billets.',
-                            style: GoogleFonts.manrope(
+                            style: GoogleFonts.poppins(
                               color: AuthPalette.body,
                               fontSize: 14,
                             ),
@@ -144,7 +144,7 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 child: Text(
                                   'Pas encore de compte ?',
-                                  style: GoogleFonts.manrope(
+                                  style: GoogleFonts.poppins(
                                     color: AuthPalette.body,
                                     fontSize: 12,
                                   ),
@@ -177,7 +177,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               label: const Text(
                                 'Explorer les trajets',
-                                style: TextStyle(color: Colors.white),
+                                style: TextStyle(color: AuthPalette.ink),
                               ),
                               iconAlignment: IconAlignment.start,
                             ),
@@ -226,7 +226,7 @@ class _Hero extends StatelessWidget {
               const SizedBox(height: 25),
               Text(
                 'Tout le voyage,\ndans votre poche.',
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontSize: 33,
                   height: 1.02,
@@ -237,7 +237,7 @@ class _Hero extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 'DES VILLES PLUS PROCHES\nDES HORIZONS PLUS GRANDS',
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.poppins(
                   color: Colors.white.withValues(alpha: .9),
                   fontSize: 10,
                   height: 1.55,
@@ -373,10 +373,10 @@ class _CredentialRow extends StatelessWidget {
               ? TextInputAction.next
               : TextInputAction.done,
           onFieldSubmitted: onSubmitted,
-          style: GoogleFonts.manrope(color: Colors.white, fontSize: 15),
+          style: GoogleFonts.poppins(color: AuthPalette.ink, fontSize: 15),
           decoration: InputDecoration(
             labelText: label,
-            labelStyle: GoogleFonts.manrope(
+            labelStyle: GoogleFonts.poppins(
               color: AuthPalette.body,
               fontSize: 12,
             ),

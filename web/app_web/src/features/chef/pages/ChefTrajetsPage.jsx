@@ -4,6 +4,7 @@ import apiFetch from "../../../shared/services/api";
 import Modal from "../../../shared/components/Modal";
 import BusSeatPlan from "../../../shared/components/BusSeatPlan";
 import { ChefHoraireCreerForm } from "./ChefTrajetCreerPage";
+import { Check, X } from "lucide-react";
 
 const STATUT_COLORS = {
   PLANIFIE: { bg: "#1C3260", color: "#79C0FF" },
@@ -353,8 +354,8 @@ export default function ChefTrajetsPage() {
                                     <option key={s.val} value={s.val}>{s.label}</option>
                                   ))}
                                 </select>
-                                <button style={st.btnOk} onClick={() => changerStatut(t, nouveauStatut)} disabled={en_cours}>✓</button>
-                                <button style={st.btnAnnuler} onClick={() => setEditStatut((p) => ({ ...p, [t.id]: undefined }))}>✕</button>
+                                <button style={st.btnOk} onClick={() => changerStatut(t, nouveauStatut)} disabled={en_cours}><Check size={16} /></button>
+                                <button style={st.btnAnnuler} onClick={() => setEditStatut((p) => ({ ...p, [t.id]: undefined }))}><X size={16} /></button>
                               </span>
                             ) : (
                               <button

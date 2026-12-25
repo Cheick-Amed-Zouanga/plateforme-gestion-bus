@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { AlertTriangle, ClipboardList, Navigation } from "lucide-react";
+import { usePartagePosition } from "../hooks/usePartagePosition";
 
 export default function ControleurSuiviPage() {
   const navigate = useNavigate();
@@ -11,6 +13,7 @@ export default function ControleurSuiviPage() {
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const gps = usePartagePosition(trajetId);
 
   const fetchData = () => {
     apiFetch("/billets/controleur/mon-trajet/")
@@ -70,6 +73,8 @@ export default function ControleurSuiviPage() {
           </div>
         </div>
 
+        {statut !== "TERMINE" && <PartagePosition gps={gps} />}
+
         {feedback && (
           <div style={{ ...st.feedbackBanner, borderColor: "#26C2A1", color: "#26C2A1" }}>{feedback}</div>
         )}
@@ -123,11 +128,11 @@ export default function ControleurSuiviPage() {
         {/* Actions */}
         <div style={st.actionRow}>
           <button style={st.btnIncident} onClick={() => navigate(`/controleur/incidents/${trajet.id}`)}>
-            ⚠ Signaler un incident
+            <AlertTriangle size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Signaler un incident
           </button>
           {statut !== "TERMINE" && (
             <button style={st.btnRapport} onClick={() => navigate(`/controleur/rapport/${trajet.id}`)}>
-              📋 Rapport final
+              <ClipboardList size={16} style={{ verticalAlign: "-3px", marginRight: "6px" }} />Rapport final
             </button>
           )}
         </div>
@@ -142,6 +147,47 @@ function InfoItem({ label, value }) {
     <div>
       <div style={{ fontSize: "10px", color: "#6B7280", textTransform: "uppercase", letterSpacing: "0.8px" }}>{label}</div>
       <div style={{ fontSize: "14px", color: "#1A1348", fontWeight: "700", marginTop: "2px" }}>{value}</div>
+    </div>
+  );
+}
+
+const MESSAGES_GPS = {
+  inactif: "La position n'est pas partagée.",
+  attente: "Recherche du signal GPS…",
+  actif: "Position partagée.",
+  refuse: "Autorisation refusée. Autorisez la localisation pour ce site dans les réglages du navigateur.",
+  indisponible: "GPS indisponible sur cet appareil ou signal introuvable.",
+  termine: "Le départ est terminé : partage arrêté.",
+};
+
+/** Bloc « Partager la position du bus » : permet au service client de suivre le bus en direct. */
+function PartagePosition({ gps }) {
+  const couleur = gps.etat === "actif" ? "#26C2A1" : ["refuse", "indisponible"].includes(gps.etat) ? "#E11D48" : "#6B7280";
+  return (
+    <div style={{ ...st.card, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "14px", justifyContent: "space-between" }}>
+      <div style={{ display: "flex", gap: "12px", alignItems: "flex-start", flex: "1 1 260px" }}>
+        <Navigation size={22} color={couleur} style={{ flexShrink: 0, marginTop: "2px" }} />
+        <div>
+          <p style={{ margin: 0, fontWeight: 700, color: "#1A1348", fontSize: "14px" }}>Partager la position du bus</p>
+          <p style={{ margin: "4px 0 0", fontSize: "13px", color: couleur }}>
+            {MESSAGES_GPS[gps.etat]}
+            {gps.etat === "actif" && gps.dernierEnvoi && ` Dernier envoi à ${gps.dernierEnvoi.toLocaleTimeString("fr-FR")}.`}
+          </p>
+          <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#6B7280" }}>
+            Le service client voit le bus en direct sur la carte. Gardez cette page ouverte pendant le trajet.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={gps.actif ? gps.arreter : gps.demarrer}
+        style={{
+          padding: "10px 18px", borderRadius: "8px", fontSize: "14px", fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+          border: "none", color: "#FFFFFF", backgroundColor: gps.actif ? "#6B7280" : "#26C2A1",
+        }}
+      >
+        {gps.actif ? "Arrêter le partage" : "Activer le partage"}
+      </button>
     </div>
   );
 }

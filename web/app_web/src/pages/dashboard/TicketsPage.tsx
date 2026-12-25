@@ -34,7 +34,7 @@ function badgeVariant(statut: string): 'default' | 'secondary' | 'destructive' |
 }
 
 export default function TicketsPage() {
-  const { userRole, userEmail, handleLogout, isSuperAdmin } = useDashboardUser()
+  const { userRole, userEmail, handleLogout } = useDashboardUser()
   const [billets, setBillets] = useState<BilletRow[]>([])
   const [total, setTotal] = useState(0)
   const [recettes, setRecettes] = useState(0)
@@ -42,13 +42,6 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  let hasCompany = false
-  try {
-    const c = JSON.parse(localStorage.getItem('company') || 'null')
-    hasCompany = Boolean(c?.id)
-  } catch {
-    hasCompany = false
-  }
 
   const charger = useCallback(() => {
     setLoading(true)
@@ -145,11 +138,6 @@ export default function TicketsPage() {
           </label>
         </div>
 
-        {isSuperAdmin && !hasCompany && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Connectez-vous en Manager d’une compagnie pour voir les billets du tenant.
-          </div>
-        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

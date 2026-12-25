@@ -59,7 +59,7 @@ function badgePriorite(p: string) {
 }
 
 export default function SupportTicketsPage() {
-  const { userRole, userEmail, handleLogout, isSuperAdmin, hasPermission } = useDashboardUser()
+  const { userRole, userEmail, handleLogout, hasPermission } = useDashboardUser()
   const canCreate = hasPermission('sav.create') || hasPermission('sav.update') || hasPermission('billet.update')
   const canUpdate = hasPermission('sav.update') || hasPermission('billet.update')
 
@@ -247,11 +247,6 @@ export default function SupportTicketsPage() {
           </p>
         </div>
 
-        {isSuperAdmin && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connectez-vous avec un compte SAV / Manager de compagnie pour gérer les tickets.
-          </div>
-        )}
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>

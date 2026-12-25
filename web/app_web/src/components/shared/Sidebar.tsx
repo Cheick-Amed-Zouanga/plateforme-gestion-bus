@@ -1,357 +1,185 @@
 import React, { useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import {
-  LayoutDashboard,
-  Users,
-  DollarSign,
-  Bus,
-  Route,
-  Settings,
-  Shield,
-  LogOut,
-  FileText,
-  Headphones,
-  ChevronDown,
-  MapPin,
-  Tag,
-} from 'lucide-react'
-
-export interface MenuItem {
-  id: string
-  label: string
-  icon: React.ReactNode
-  href: string
-  badge?: string
-  /** Au moins une de ces permissions IAM est requise (Super Admin = tout). */
-  perms?: string[]
-  children?: MenuItem[]
-}
+import { LogOut, ChevronRight } from 'lucide-react'
+import { visibleMenu } from '@/app/navigation'
+import type { NavItem } from '@/app/navigation'
 
 export interface SidebarProps {
   userRole?: string
   userPermissions?: string[]
+  /** Nom affiché sous l'avatar. */
+  userName?: string
+  /** Rôle affiché sous le nom (ex. « Chef de gare »). */
+  userLabel?: string
   onLogout?: () => void
   isCollapsed?: boolean
+  /** Compteurs affichés à côté d'une entrée du menu, par id (ex. { messages: 3 }). */
+  badges?: Record<string, number>
 }
 
-function canSee(item: MenuItem, isSuperAdmin: boolean, permissions: string[]): boolean {
-  if (isSuperAdmin) return true
-  if (!item.perms || item.perms.length === 0) return true
-  return item.perms.some(p => permissions.includes(p))
+function initiales(nom: string): string {
+  const parts = nom.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-function filterMenu(items: MenuItem[], isSuperAdmin: boolean, permissions: string[]): MenuItem[] {
-  return items
-    .map(item => {
-      if (item.children?.length) {
-        const children = filterMenu(item.children, isSuperAdmin, permissions)
-        if (children.length === 0) return null
-        return { ...item, children }
-      }
-      return canSee(item, isSuperAdmin, permissions) ? item : null
-    })
-    .filter(Boolean) as MenuItem[]
+function isPathActive(pathname: string, href?: string): boolean {
+  if (!href) return false
+  if (href === '/dashboard') return pathname === '/dashboard'
+  return pathname === href || pathname.startsWith(href + '/')
 }
 
 export function Sidebar({
   userRole = 'admin',
   userPermissions = [],
+  userName = '',
+  userLabel = '',
   onLogout,
   isCollapsed = false,
+  badges = {},
 }: SidebarProps) {
   const location = useLocation()
-  const [expandedItems, setExpandedItems] = React.useState<string[]>([
-    'transport',
-    'rh',
-    'finances',
-    'iam',
-    'settings',
-  ])
   const isSuperAdmin = userRole === 'super_admin'
 
-  // Ouvre automatiquement la section du menu correspondant à l'URL
+  // Menu filtré selon les permissions : on n'affiche que ce que l'utilisateur peut ouvrir.
+  const menuItems = useMemo(
+    () => visibleMenu({ isSuperAdmin, permissions: userPermissions }),
+    [isSuperAdmin, userPermissions]
+  )
+
+  // Sections ouvertes : celle de la page courante s'ouvre automatiquement.
+  const [expanded, setExpanded] = React.useState<string[]>([])
   React.useEffect(() => {
-    const path = location.pathname
-    const open: string[] = []
-    if (path.startsWith('/dashboard/transport')) open.push('transport')
-    if (path.startsWith('/dashboard/rh')) open.push('rh')
-    if (path.startsWith('/dashboard/finances')) open.push('finances')
-    if (path.startsWith('/dashboard/iam')) open.push('iam')
-    if (path.startsWith('/dashboard/settings')) open.push('settings')
-    if (open.length) {
-      setExpandedItems(prev => Array.from(new Set([...prev, ...open])))
+    const courante = menuItems.find(s => s.children?.some(c => isPathActive(location.pathname, c.href)))
+    if (courante) {
+      setExpanded(prev => (prev.includes(courante.id) ? prev : [...prev, courante.id]))
     }
-  }, [location.pathname])
+  }, [location.pathname, menuItems])
 
-  const menuItems: MenuItem[] = useMemo(() => {
-    const allItems: MenuItem[] = [
-      {
-        id: 'dashboard',
-        label: 'Dashboard',
-        icon: <LayoutDashboard className="w-5 h-5 text-indigo-600" />,
-        href: '/dashboard',
-        perms: ['dashboard.read'],
-      },
-      {
-        id: 'transport',
-        label: 'Transport',
-        icon: <Bus className="w-5 h-5 text-blue-600" />,
-        href: '#',
-        children: [
-          {
-            id: 'bus',
-            label: 'Bus',
-            icon: <Bus className="w-4 h-4" />,
-            href: '/dashboard/transport/bus',
-            perms: ['bus.read'],
-          },
-          {
-            id: 'lignes',
-            label: 'Lignes',
-            icon: <Route className="w-4 h-4" />,
-            href: '/dashboard/transport/lignes',
-            perms: ['ligne.read'],
-          },
-          {
-            id: 'trajets',
-            label: 'Horaires / Trajets',
-            icon: <MapPin className="w-4 h-4" />,
-            href: '/dashboard/transport/trajets',
-            perms: ['trajet.read'],
-          },
-          {
-            id: 'tarifs',
-            label: 'Tarifs',
-            icon: <Tag className="w-4 h-4" />,
-            href: '/dashboard/transport/tarifs',
-            perms: ['tarif.read'],
-          },
-          {
-            id: 'tickets',
-            label: 'Billets',
-            icon: <FileText className="w-4 h-4" />,
-            href: '/dashboard/transport/tickets',
-            perms: ['billet.read'],
-          },
-        ],
-      },
-      {
-        id: 'rh',
-        label: 'Ressources Humaines',
-        icon: <Users className="w-5 h-5 text-emerald-600" />,
-        href: '#',
-        children: [
-          {
-            id: 'employees',
-            label: 'Employés',
-            icon: <Users className="w-4 h-4" />,
-            href: '/dashboard/rh/employees',
-            perms: ['employe.read'],
-          },
-          {
-            id: 'teams',
-            label: 'Équipes',
-            icon: <Users className="w-4 h-4" />,
-            href: '/dashboard/rh/teams',
-            perms: ['employe.read'],
-          },
-        ],
-      },
-      {
-        id: 'finances',
-        label: 'Finances',
-        icon: <DollarSign className="w-5 h-5 text-amber-600" />,
-        href: '#',
-        children: [
-          {
-            id: 'payments',
-            label: 'Paiements',
-            icon: <DollarSign className="w-4 h-4" />,
-            href: '/dashboard/finances/payments',
-            perms: ['paiement.read'],
-          },
-          {
-            id: 'reports',
-            label: 'Rapports',
-            icon: <FileText className="w-4 h-4" />,
-            href: '/dashboard/finances/reports',
-            perms: ['rapport.read', 'paiement.read'],
-          },
-        ],
-      },
-          {
-            id: 'support',
-            label: 'Support Client',
-            icon: <Headphones className="w-5 h-5 text-pink-600" />,
-            href: '/dashboard/support/tickets',
-            perms: ['sav.read'],
-          },
-      {
-        id: 'iam',
-        label: 'Gestion IAM',
-        icon: <Shield className="w-5 h-5 text-purple-600" />,
-        href: '#',
-        children: [
-          {
-            id: 'users',
-            label: 'Utilisateurs',
-            icon: <Users className="w-4 h-4" />,
-            href: '/dashboard/iam/users',
-            perms: ['iam.read'],
-          },
-          {
-            id: 'roles',
-            label: 'Rôles',
-            icon: <Shield className="w-4 h-4" />,
-            href: '/dashboard/iam/roles',
-            perms: ['role.read'],
-          },
-          {
-            id: 'permissions',
-            label: 'Permissions',
-            icon: <Shield className="w-4 h-4" />,
-            href: '/dashboard/iam/permissions',
-            perms: ['role.read'],
-          },
-          {
-            id: 'audit-logs',
-            label: 'Audit Log',
-            icon: <FileText className="w-4 h-4" />,
-            href: '/dashboard/iam/audit-logs',
-            perms: ['audit.read', 'iam.read'],
-          },
-        ],
-      },
-      {
-        id: 'settings',
-        label: 'Paramètres',
-        icon: <Settings className="w-5 h-5 text-gray-500" />,
-        href: '#',
-        children: [
-          {
-            id: 'company',
-            label: 'Compagnies',
-            icon: <Settings className="w-4 h-4" />,
-            href: '/dashboard/settings/company',
-            perms: ['company.create', 'company.read'],
-          },
-          {
-            id: 'gares',
-            label: 'Gares',
-            icon: <MapPin className="w-4 h-4" />,
-            href: '/dashboard/settings/gares',
-            perms: ['gare.read'],
-          },
-        ],
-      },
-    ]
+  const toggle = (id: string) =>
+    setExpanded(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
 
-    return filterMenu(allItems, isSuperAdmin, userPermissions)
-  }, [isSuperAdmin, userPermissions])
-
-  const toggleExpanded = (id: string) => {
-    setExpandedItems(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    )
-  }
-
-  const renderMenuItem = (item: MenuItem, depth: number = 0) => {
-    const isActive =
-      item.href !== '#' &&
-      (item.href === '/dashboard'
-        ? location.pathname === '/dashboard'
-        : location.pathname === item.href || location.pathname.startsWith(item.href + '/'))
-    const isExpanded = expandedItems.includes(item.id)
-    const hasChildren = item.children && item.children.length > 0
-    const childActive = item.children?.some(
-      c => location.pathname === c.href || location.pathname.startsWith(c.href + '/')
+  const rowClass = (active: boolean) =>
+    cn(
+      'flex w-full items-center gap-3 px-5 py-2.5 text-sm transition-colors border-l-4',
+      isCollapsed && 'justify-center px-0',
+      active
+        ? 'border-brand-light bg-brand-strong text-white'
+        : 'border-transparent text-brand-cream/75 hover:bg-white/5 hover:text-white'
     )
 
-    return (
-      <React.Fragment key={item.id}>
-        <div
-          className={cn(
-            'flex items-center gap-2 px-4 py-2 mb-1 rounded-lg transition-colors',
-            depth > 0 && 'ml-4',
-            isActive || childActive ? 'bg-slate-100 text-slate-900' : 'text-slate-700 hover:bg-slate-50'
-          )}
-        >
-          {hasChildren ? (
-            <button
-              onClick={() => toggleExpanded(item.id)}
-              className="flex items-center gap-2 flex-1 text-left"
-            >
-              {item.icon}
-              {!isCollapsed && <span className="flex-1">{item.label}</span>}
-              {!isCollapsed && (
-                <ChevronDown
-                  className={cn(
-                    'w-4 h-4 transition-transform',
-                    isExpanded && 'rotate-180'
-                  )}
-                />
-              )}
-            </button>
-          ) : (
-            <Link
-              to={item.href}
-              className="flex items-center gap-2 flex-1 text-left"
-            >
-              {item.icon}
-              {!isCollapsed && <span className="flex-1">{item.label}</span>}
-              {item.badge && !isCollapsed && (
-                <span className="bg-slate-200 text-slate-900 text-xs px-2 py-1 rounded">
-                  {item.badge}
-                </span>
-              )}
-            </Link>
+  const renderItem = (item: NavItem) => {
+    const Icon = item.icon
+
+    if (item.children?.length) {
+      const open = expanded.includes(item.id) && !isCollapsed
+      const childActive = item.children.some(c => isPathActive(location.pathname, c.href))
+      return (
+        <div key={item.id}>
+          <button
+            type="button"
+            title={isCollapsed ? item.label : undefined}
+            onClick={() => toggle(item.id)}
+            className={cn(rowClass(false), childActive && 'text-white')}
+          >
+            <Icon className="h-[18px] w-[18px] shrink-0" />
+            {!isCollapsed && <span className="flex-1 text-left">{item.label}</span>}
+            {!isCollapsed && (
+              <ChevronRight className={cn('h-4 w-4 transition-transform', open && 'rotate-90')} />
+            )}
+          </button>
+          {open && (
+            <div className="bg-black/20 py-1">
+              {item.children.map(child => {
+                const ChildIcon = child.icon
+                const active = isPathActive(location.pathname, child.href)
+                return (
+                  <Link
+                    key={child.id}
+                    to={child.href ?? '#'}
+                    className={cn(rowClass(active), 'pl-12 py-2 text-[13px]')}
+                  >
+                    <ChildIcon className="h-4 w-4 shrink-0" />
+                    <span>{child.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
           )}
         </div>
+      )
+    }
 
-        {hasChildren && isExpanded && !isCollapsed && (
-          <div className="space-y-1">
-            {item.children?.map(child => renderMenuItem(child, depth + 1))}
-          </div>
+    return (
+      <Link
+        key={item.id}
+        to={item.href ?? '#'}
+        title={isCollapsed ? item.label : undefined}
+        className={rowClass(isPathActive(location.pathname, item.href))}
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" />
+        {!isCollapsed && <span className="flex-1">{item.label}</span>}
+        {!isCollapsed && (badges[item.id] ?? 0) > 0 && (
+          <span className="rounded-full bg-brand-light px-2 py-0.5 text-xs font-semibold text-brand-dark">
+            {badges[item.id]}
+          </span>
         )}
-      </React.Fragment>
+      </Link>
     )
   }
 
   return (
-    <div
+    <aside
       className={cn(
-        'fixed left-0 top-0 h-screen bg-white border-r border-slate-200 flex flex-col transition-all duration-300',
+        'fixed left-0 top-0 z-50 flex h-screen flex-col bg-brand-dark text-brand-cream transition-all duration-300',
         isCollapsed ? 'w-20' : 'w-64'
       )}
     >
-      <div className="p-6 border-b border-slate-200">
-        {isCollapsed ? (
-          <div className="w-8 h-8 bg-slate-900 rounded text-white flex items-center justify-center font-bold">
-            BM
+      {/* Nom de l'application, aligné sur la hauteur de la barre du haut */}
+      <div className="flex h-16 shrink-0 items-center justify-center border-b border-white/10">
+        <span className="text-lg font-bold tracking-[0.2em] text-white">
+          {isCollapsed ? 'T' : 'TERRASO'}
+        </span>
+      </div>
+
+      {/* Profil de l'utilisateur connecté */}
+      <div className="flex shrink-0 flex-col items-center gap-2 border-b border-white/10 px-4 py-5">
+        <div
+          className={cn(
+            'flex items-center justify-center rounded-full bg-brand-light font-semibold text-brand-dark',
+            isCollapsed ? 'h-10 w-10 text-sm' : 'h-16 w-16 text-xl'
+          )}
+        >
+          {initiales(userName)}
+        </div>
+        {!isCollapsed && (
+          <div className="text-center">
+            <p className="text-sm font-semibold text-white">{userName}</p>
+            {userLabel && <p className="text-xs text-brand-cream/60">{userLabel}</p>}
           </div>
-        ) : (
-          <h1 className="text-xl font-bold text-slate-900">Bus Manager</h1>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-        {menuItems.map(item => renderMenuItem(item))}
+      <nav className="flex-1 overflow-y-auto py-3">
+        {menuItems.map(renderItem)}
       </nav>
 
-      <div className="p-4 border-t border-slate-200 space-y-2">
-        {onLogout && (
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
-            onClick={onLogout}
-          >
-            <LogOut className="w-5 h-5" />
-            {!isCollapsed && <span className="ml-2">Déconnexion</span>}
-          </Button>
-        )}
-      </div>
-    </div>
+      {onLogout && (
+        <button
+          type="button"
+          onClick={onLogout}
+          title={isCollapsed ? 'Déconnexion' : undefined}
+          className={cn(
+            'flex shrink-0 items-center gap-3 bg-brand-strong px-5 py-4 text-sm font-medium text-white transition-colors hover:bg-brand',
+            isCollapsed && 'justify-center px-0'
+          )}
+        >
+          <LogOut className="h-[18px] w-[18px]" />
+          {!isCollapsed && <span>Déconnexion</span>}
+        </button>
+      )}
+    </aside>
   )
 }

@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from apps.accounts.models import ProfilEmploye
-from .models import Bus, Siege, Ligne, ArretLigne, Trajet, Tarif, HoraireLigne
+from .models import Bus, Chauffeur, Siege, Ligne, ArretLigne, Trajet, Tarif, HoraireLigne
 from .serializers import (
     BusSerializer, CreationBusSerializer, ModificationBusSerializer,
     LigneListSerializer, LigneDetailSerializer,
@@ -128,6 +128,14 @@ def _get_ligne_chef(request, ligne_id, permission_name='ligne.read'):
 
 # ─── Bus ─────────────────────────────────────────────────────────────────────
 
+def _verifier_chauffeur(donnees, compagnie):
+    """Le chauffeur habituel doit être un chauffeur actif de la même compagnie."""
+    cid = donnees.get('chauffeur_habituel_id')
+    if cid and not Chauffeur.objects.filter(id=cid, company=compagnie, actif=True).exists():
+        return Response({'message': 'Chauffeur introuvable dans votre compagnie.'}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
 class BusListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -135,7 +143,7 @@ class BusListCreateView(APIView):
         compagnie = get_company_for_bus(request, 'bus.read')
         if not compagnie:
             return _bus_acces_refuse('bus.read')
-        bus = Bus.objects.filter(company=compagnie).order_by('immatriculation')
+        bus = Bus.objects.filter(company=compagnie).select_related('chauffeur_habituel').order_by('immatriculation')
         return Response(BusSerializer(bus, many=True).data)
 
     def post(self, request):
@@ -144,6 +152,9 @@ class BusListCreateView(APIView):
             return _bus_acces_refuse('bus.create')
         serializer = CreationBusSerializer(data=request.data)
         if serializer.is_valid():
+            err = _verifier_chauffeur(serializer.validated_data, compagnie)
+            if err:
+                return err
             bus = Bus.objects.create(company=compagnie, **serializer.validated_data)
             Siege.objects.bulk_create(
                 [Siege(bus=bus, numero=str(i)) for i in range(1, bus.capacite + 1)]
@@ -182,6 +193,9 @@ class BusDetailView(APIView):
             return err
         serializer = ModificationBusSerializer(data=request.data, partial=True, context={'bus': bus})
         if serializer.is_valid():
+            err = _verifier_chauffeur(serializer.validated_data, bus.company)
+            if err:
+                return err
             old_capacite = bus.capacite
             for attr, val in serializer.validated_data.items():
                 setattr(bus, attr, val)

@@ -13,8 +13,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import ProfilClient
-from apps.transport.models import ArretLigne, Siege, Tarif, Trajet
+from apps.transport.models import ArretLigne, Bus, Siege, Tarif, Trajet
 from apps.transport.services import assurer_trajets_recherche
+from apps.sav_aavis.models import Avis
+from apps.sav_aavis.notes import notes_chauffeurs, notes_compagnies, peut_noter, serialiser_avis
 from .models import Billet, Reservation
 from .serializers import BilletSerializer
 from .views import _generer_barcode_image, _generer_qr_image, _sieges_occupes
@@ -72,9 +74,45 @@ def _logo_compagnie(company, request=None):
     return url
 
 
-def _serialize_trajet_client(trajet, arret_dep, arret_arr, request=None):
+def _url_media(fichier, request=None):
+    if not fichier:
+        return None
+    return request.build_absolute_uri(fichier.url) if request is not None else fichier.url
+
+
+def _notes_pour(trajets):
+    """Moyennes des notes pour tous les trajets d'une réponse, en 2 requêtes."""
+    company_ids = {t.company_id for t in trajets if t.company_id}
+    chauffeur_ids = {c.id for c in (t.chauffeur_effectif for t in trajets) if c}
+    return notes_compagnies(company_ids), notes_chauffeurs(chauffeur_ids)
+
+
+def _serialize_chauffeur(chauffeur, notes, request=None):
+    if chauffeur is None:
+        return None
+    note = notes.get(chauffeur.id) or {'moyenne': None, 'nombre': 0}
+    return {
+        'id': chauffeur.id,
+        'nom': chauffeur.nom_public,
+        'photo': _url_media(chauffeur.photo, request),
+        'annees_experience': chauffeur.annees_experience,
+        'note': note['moyenne'],
+        'nb_avis': note['nombre'],
+    }
+
+
+def _serialize_trajet_client(trajet, arret_dep, arret_arr, request=None, notes=None):
     prix = _prix_segment(trajet, arret_dep, arret_arr)
     places = _places_restantes(trajet, arret_dep, arret_arr)
+    if notes is None:
+        notes = _notes_pour([trajet])
+    notes_comp, notes_chauf = notes
+    note_comp = notes_comp.get(trajet.company_id) or {'moyenne': None, 'nombre': 0}
+    bus = trajet.bus
+    nb_arrets = sum(1 for a in trajet.ligne.arrets.all() if arret_dep.ordre < a.ordre < arret_arr.ordre)
+    duree_min = None
+    if trajet.arrivee_prevue:
+        duree_min = int((trajet.arrivee_prevue - trajet.depart_prevu).total_seconds() // 60)
     return {
         'id': trajet.id,
         'compagnie': trajet.company.name if trajet.company else '',
@@ -95,6 +133,17 @@ def _serialize_trajet_client(trajet, arret_dep, arret_arr, request=None):
         'prix': prix,
         'devise': 'XOF',
         'places_disponibles': places,
+        # Critères de choix
+        'duree_min': duree_min,
+        'nb_arrets': nb_arrets,
+        'etat_bus': bus.etat,
+        'etat_bus_libelle': bus.get_etat_display(),
+        'rang_etat': Bus.RANG_ETAT.get(bus.etat, 0),
+        'annee_bus': bus.annee_mise_en_service,
+        'equipements': bus.equipements,
+        'note_compagnie': note_comp['moyenne'],
+        'nb_avis_compagnie': note_comp['nombre'],
+        'chauffeur': _serialize_chauffeur(trajet.chauffeur_effectif, notes_chauf, request),
     }
 
 
@@ -145,7 +194,7 @@ class ClientTrajetsView(APIView):
                 ligne__active=True,
                 bus__actif=True,
             )
-            .select_related('company', 'ligne', 'bus')
+            .select_related('company', 'ligne', 'bus', 'bus__chauffeur_habituel', 'chauffeur')
             .prefetch_related(
                 Prefetch('ligne__arrets', queryset=ArretLigne.objects.order_by('ordre'))
             )
@@ -156,12 +205,16 @@ class ClientTrajetsView(APIView):
             end = timezone.make_aware(datetime.combine(date, time.max))
             qs = qs.filter(depart_prevu__gte=start, depart_prevu__lte=end)
 
-        resultats = []
+        trouves = []
         for trajet in qs:
             arret_dep, arret_arr = _segment_sur_ligne(trajet.ligne, depart, arrivee)
-            if not arret_dep:
-                continue
-            resultats.append(_serialize_trajet_client(trajet, arret_dep, arret_arr, request))
+            if arret_dep:
+                trouves.append((trajet, arret_dep, arret_arr))
+        notes = _notes_pour([t for t, _, _ in trouves])
+        resultats = [
+            _serialize_trajet_client(trajet, dep, arr, request, notes)
+            for trajet, dep, arr in trouves
+        ]
 
         return Response({'trajets': resultats, 'total': len(resultats)})
 
@@ -404,6 +457,7 @@ class ClientBilletDetailView(APIView):
                 Billet.objects
                 .select_related(
                     'trajet__ligne', 'trajet__bus', 'trajet__company',
+                    'trajet__bus__chauffeur_habituel', 'trajet__chauffeur',
                     'siege', 'arret_depart', 'arret_arrivee',
                 )
                 .get(numero_billet=numero, reservation__profil_client=profil)
@@ -411,8 +465,79 @@ class ClientBilletDetailView(APIView):
         except Billet.DoesNotExist:
             return Response({'message': 'Billet introuvable.'}, status=status.HTTP_404_NOT_FOUND)
 
+        chauffeur = billet.trajet.chauffeur_effectif if billet.trajet_id else None
+
         return Response({
             'billet': BilletSerializer(billet, context={'request': request}).data,
+            'avis': serialiser_avis(Avis.objects.filter(billet=billet).first()),
+            'peut_noter': peut_noter(billet),
+            'chauffeur': _serialize_chauffeur(
+                chauffeur, notes_chauffeurs([chauffeur.id]) if chauffeur else {}, request,
+            ),
             'qr_image': _generer_qr_image(billet.numero_billet),
             'barcode_image': _generer_barcode_image(billet.numero_billet),
         })
+
+
+def _note_valide(valeur, obligatoire=True):
+    if valeur in (None, ''):
+        return (None, None) if not obligatoire else (None, 'obligatoire')
+    try:
+        n = int(valeur)
+    except (TypeError, ValueError):
+        return None, 'invalide'
+    if not 1 <= n <= 5:
+        return None, 'invalide'
+    return n, None
+
+
+class ClientAvisView(APIView):
+    """POST /api/client/mes-billets/<numero>/avis/
+    {note: 1-5, note_conduite: 1-5 (si chauffeur connu), commentaire?}"""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, numero):
+        profil = _profil_client(request.user)
+        if not profil:
+            return Response({'message': 'Profil client requis.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            billet = (
+                Billet.objects
+                .select_related('trajet__bus__chauffeur_habituel', 'trajet__chauffeur', 'trajet__company')
+                .get(numero_billet=numero, reservation__profil_client=profil)
+            )
+        except Billet.DoesNotExist:
+            return Response({'message': 'Billet introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if Avis.objects.filter(billet=billet).exists():
+            return Response({'message': 'Vous avez déjà donné votre avis sur ce voyage.'}, status=status.HTTP_409_CONFLICT)
+        if not peut_noter(billet):
+            return Response(
+                {'message': 'Vous pourrez donner votre avis une fois le voyage effectué.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        chauffeur = billet.trajet.chauffeur_effectif
+        note, err = _note_valide(request.data.get('note'))
+        if err:
+            return Response({'message': 'Donnez une note de 1 à 5 étoiles au voyage.'}, status=status.HTTP_400_BAD_REQUEST)
+        note_conduite, err = _note_valide(request.data.get('note_conduite'), obligatoire=chauffeur is not None)
+        if err:
+            return Response({'message': 'Donnez une note de 1 à 5 étoiles à la conduite.'}, status=status.HTTP_400_BAD_REQUEST)
+        commentaire = (request.data.get('commentaire') or '').strip()[:1000]
+
+        avis = Avis.objects.create(
+            profil_client=profil,
+            compagnie=billet.trajet.company,
+            billet=billet,
+            trajet=billet.trajet,
+            chauffeur=chauffeur,
+            note=note,
+            note_conduite=note_conduite if chauffeur else None,
+            commentaire=commentaire,
+        )
+        return Response(
+            {'message': 'Merci pour votre avis.', 'avis': serialiser_avis(avis)},
+            status=status.HTTP_201_CREATED,
+        )
+

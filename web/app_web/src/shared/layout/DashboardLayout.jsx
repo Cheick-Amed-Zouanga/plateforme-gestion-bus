@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { logoutUser } from "../../features/accounts/services/authservice";
 import "../styles/dashboard.css";
+import { Menu } from "lucide-react";
 
 function DashboardLayout({
   brand = "TERRASSO",
@@ -111,7 +112,7 @@ function DashboardLayout({
               onClick={() => setOpen((v) => !v)}
               aria-label="Ouvrir le menu"
             >
-              ☰
+              <Menu size={20} />
             </button>
             <h1 className="dash-topbar-title">{pageTitle}</h1>
           </div>

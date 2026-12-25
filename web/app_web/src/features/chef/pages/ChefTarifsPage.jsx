@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import apiFetch from "../../../shared/services/api";
 import Modal from "../../../shared/components/Modal";
 import { ChefTarifsCreerForm } from "./ChefTarifsCreerPage";
+import { Check, X } from "lucide-react";
 
 export default function ChefTarifsPage() {
   const navigate = useNavigate();
@@ -118,8 +119,8 @@ export default function ChefTarifsPage() {
                             value={nvPrix}
                             onChange={e => setEditPrix(p => ({ ...p, [t.id]: e.target.value }))}
                           />
-                          <button style={st.btnOk} onClick={() => modifierPrix(t, nvPrix)} disabled={en_cours}>✓</button>
-                          <button style={st.btnAnnuler} onClick={() => setEditPrix(p => ({ ...p, [t.id]: undefined }))}>✕</button>
+                          <button style={st.btnOk} onClick={() => modifierPrix(t, nvPrix)} disabled={en_cours}><Check size={16} /></button>
+                          <button style={st.btnAnnuler} onClick={() => setEditPrix(p => ({ ...p, [t.id]: undefined }))}><X size={16} /></button>
                         </span>
                       ) : (
                         <strong style={st.prix}>{t.prix.toLocaleString("fr-FR")}</strong>

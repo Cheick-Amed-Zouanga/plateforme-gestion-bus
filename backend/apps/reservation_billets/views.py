@@ -764,6 +764,9 @@ class ControleurMonTrajetView(APIView):
         nb_valides  = Billet.objects.filter(trajet=trajet, statut_billet=Billet.StatutBillet.UTILISE).count()
 
         arrets = list(trajet.ligne.arrets.order_by('ordre'))
+        # Escales déjà signalées par le contrôleur (enregistrées par ControleurEscalePasseeView)
+        from apps.suivis_temps_reel.models import EscalePassee
+        passees = set(EscalePassee.objects.filter(trajet=trajet).values_list('arret_id', flat=True))
         arrets_data = [
             {
                 'id':            a.id,
@@ -771,7 +774,7 @@ class ControleurMonTrajetView(APIView):
                 'heure_arrivee': (trajet.depart_prevu + timedelta(minutes=a.temps_depuis_depart)).strftime('%H:%M'),
                 'est_depart':    a.est_depart,
                 'est_arrivee':   a.est_arrivee,
-                'est_passee':    False,
+                'est_passee':    a.id in passees,
             }
             for a in arrets
         ]
@@ -930,9 +933,16 @@ class ControleurEscalePasseeView(APIView):
             return Response({'message': 'arret_id requis.'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            ArretLigne.objects.get(id=arret_id, ligne=trajet.ligne)
+            arret = ArretLigne.objects.get(id=arret_id, ligne=trajet.ligne)
         except ArretLigne.DoesNotExist:
             return Response({'message': 'Arrêt introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Garde le passage : sert au « Suivi des bus » (position approximative).
+        from apps.suivis_temps_reel.models import EscalePassee
+        EscalePassee.objects.update_or_create(
+            trajet=trajet, arret=arret,
+            defaults={'signalee_par': profil, 'passee_le': timezone.now()},
+        )
 
         # Passer le trajet EN_COURS si encore PLANIFIE
         if trajet.statut == Trajet.Statut.PLANIFIE:

@@ -32,4 +32,5 @@ flutter:
   assets:
     - assets/images/auth_bus_landscape.png
     - assets/images/auth_moving_horizon.png
+    - assets/images/villes/
 

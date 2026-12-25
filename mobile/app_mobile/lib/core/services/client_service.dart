@@ -118,4 +118,26 @@ class ClientService {
       throw ApiException(ApiClient.extractError(e), statusCode: e.response?.statusCode);
     }
   }
+
+  /// Avis après le voyage : note du voyage, note de la conduite (si chauffeur connu).
+  Future<Map<String, dynamic>> donnerAvis({
+    required String numero,
+    required int note,
+    int? noteConduite,
+    String commentaire = '',
+  }) async {
+    try {
+      final response = await _api.dio.post(
+        '/client/mes-billets/$numero/avis/',
+        data: {
+          'note': note,
+          if (noteConduite != null) 'note_conduite': noteConduite,
+          'commentaire': commentaire,
+        },
+      );
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      throw ApiException(ApiClient.extractError(e), statusCode: e.response?.statusCode);
+    }
+  }
 }

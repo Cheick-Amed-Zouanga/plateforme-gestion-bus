@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "../../../components/Header";
 import SubHeader from "../../../components/SubHeader";
 import apiFetch from "../../../shared/services/api";
+import { Check, AlertTriangle } from "lucide-react";
 
 export default function ControleurRapportPage() {
   const navigate = useNavigate();
@@ -72,7 +73,7 @@ export default function ControleurRapportPage() {
     <div style={st.page}><Header /><SubHeader title="Rapport de fin de trajet" backPath="/controleur" />
       <main style={st.main}>
         <div style={st.successCard}>
-          <div style={st.successIcon}>✓</div>
+          <div style={st.successIcon}><Check size={28} /></div>
           <h3 style={{ color: "#26C2A1", margin: "0 0 8px", fontSize: "17px" }}>Rapport soumis avec succès</h3>
           <p style={{ color: "#6B7280", margin: "0 0 20px", fontSize: "13px" }}>Le trajet a été marqué comme terminé.</p>
           <button style={st.btnHome} onClick={() => navigate("/controleur")}>Retour au tableau de bord</button>
@@ -130,7 +131,7 @@ export default function ControleurRapportPage() {
             value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
 
           <div style={st.warningBox}>
-            <span style={{ fontSize: "14px" }}>⚠</span>
+            <AlertTriangle size={16} color="#F0883E" style={{ flexShrink: 0 }} />
             <span style={{ fontSize: "13px", color: "#F0883E" }}>
               En soumettant ce rapport, le trajet sera marqué comme <strong>Terminé</strong>. Cette action est irréversible.
             </span>

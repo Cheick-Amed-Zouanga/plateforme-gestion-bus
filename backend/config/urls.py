@@ -16,6 +16,9 @@ urlpatterns = [
     path("api/client/",     include("apps.reservation_billets.client_urls")),
     path("api/client/sav/", include("apps.sav_aavis.client_urls")),
     path("api/sav/",        include("apps.sav_aavis.urls")),
+
+    # Suivi GPS en direct des bus (envoi par le téléphone du contrôleur)
+    path("api/suivi/",      include("apps.suivis_temps_reel.urls")),
 ]
 
 if settings.DEBUG:

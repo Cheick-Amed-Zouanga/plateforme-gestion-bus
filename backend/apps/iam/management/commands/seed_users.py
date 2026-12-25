@@ -27,15 +27,15 @@ class Command(BaseCommand):
     help = 'Seed the database with multi-tenant companies, roles, and users'
 
     def handle(self, *args, **options):
-        self.stdout.write('🌱 Seeding multi-tenant structure...\n')
+        self.stdout.write('Seeding multi-tenant structure...\n')
         self.stdout.write(
             self.style.WARNING(
-                'ℹ️  Lance d\'abord `python manage.py seed_iam` (permissions + rôles globaux).\n'
+                'Lance d\'abord `python manage.py seed_iam` (permissions + rôles globaux).\n'
             )
         )
 
         # ==================== SUPER ADMIN CENTRAL ====================
-        self.stdout.write('👑 Creating Super Admin Central (Platform Admin)...\n')
+        self.stdout.write('Creating Super Admin Central (Platform Admin)...\n')
 
         super_admin, created = CustomUser.objects.get_or_create(
             email='superadmin@platform.com',
@@ -53,7 +53,7 @@ class Command(BaseCommand):
         if created:
             super_admin.set_password('superadmin@2024')
             super_admin.save()
-            self.stdout.write(self.style.SUCCESS(f'✓ Super Admin créé: {super_admin.email}'))
+            self.stdout.write(self.style.SUCCESS(f'+ Super Admin créé: {super_admin.email}'))
         else:
             self.stdout.write(f'→ Super Admin existant: {super_admin.email}')
 
@@ -61,7 +61,7 @@ class Command(BaseCommand):
         self.stdout.write('\n')
 
         # ==================== COMPAGNIES DE TRANSPORT ====================
-        self.stdout.write('🏢 Creating transport companies...\n')
+        self.stdout.write('Creating transport companies...\n')
 
         companies_data = [
             {
@@ -122,14 +122,14 @@ class Command(BaseCommand):
             )
             companies[company_data['slug']] = company
             if created:
-                self.stdout.write(self.style.SUCCESS(f'✓ Company créée: {company.name}'))
+                self.stdout.write(self.style.SUCCESS(f'+ Company créée: {company.name}'))
             else:
                 self.stdout.write(f'→ Company existante: {company.name}')
 
         self.stdout.write('\n')
 
         # ==================== GARES PAR COMPAGNIE ====================
-        self.stdout.write('🏁 Creating gares (ticket points)...\n')
+        self.stdout.write('Creating gares (ticket points)...\n')
 
         # Gares Burkina par compagnie (points de vente)
         gares_par_slug = {
@@ -174,7 +174,7 @@ class Command(BaseCommand):
                     },
                 )
                 if created:
-                    self.stdout.write(f'  ✓ {company.name}: {gare.name}')
+                    self.stdout.write(f'  + {company.name}: {gare.name}')
 
         self.stdout.write('\n')
 
@@ -182,7 +182,7 @@ class Command(BaseCommand):
         # On réutilise les rôles GLOBAUX (company=None) créés par `seed_iam`,
         # plutôt que de recréer des rôles par compagnie (évite les doublons
         # de nommage type "Chef de Gare" vs "Chef de gare").
-        self.stdout.write('👥 Creating users per company...\n')
+        self.stdout.write('Creating users per company...\n')
 
         global_roles = {
             r.name: r for r in Role.objects.filter(company=None)
@@ -194,7 +194,7 @@ class Command(BaseCommand):
         ]
         if missing:
             self.stdout.write(self.style.ERROR(
-                f'❌ Rôles globaux manquants: {missing}. '
+                f'Rôles globaux manquants: {missing}. '
                 f'Lance `python manage.py seed_iam` avant `seed_users`.'
             ))
             return
@@ -279,7 +279,7 @@ class Command(BaseCommand):
                 if created:
                     user.set_password(user_data['password'])
                     user.save()
-                    self.stdout.write(f'  ✓ {company.name}: {user.email}')
+                    self.stdout.write(f'  + {company.name}: {user.email}')
                 else:
                     self.stdout.write(f'  → {company.name}: {user.email} (existant)')
 
@@ -291,19 +291,19 @@ class Command(BaseCommand):
                 _sync_profil_employe(user)
 
         self.stdout.write(
-            self.style.SUCCESS('\n✅ Multi-tenant seeding completed!\n')
+            self.style.SUCCESS('\nMulti-tenant seeding completed!\n')
         )
 
         # ==================== AFFICHER LES IDENTIFIANTS ====================
-        self.stdout.write(self.style.SUCCESS('📝 Platform Admin Credentials:'))
+        self.stdout.write(self.style.SUCCESS('Platform Admin Credentials:'))
         self.stdout.write('─' * 60)
-        self.stdout.write('👑 SUPER ADMIN CENTRAL (Platform Admin)')
+        self.stdout.write('SUPER ADMIN CENTRAL (Platform Admin)')
         self.stdout.write('   Email: superadmin@platform.com')
         self.stdout.write('   Password: superadmin@2024')
         self.stdout.write('')
 
         for slug, company in companies.items():
-            self.stdout.write(self.style.SUCCESS(f'🏢 {company.name}'))
+            self.stdout.write(self.style.SUCCESS(f'{company.name}'))
             self.stdout.write(f'   Admin (Chef):     admin@{slug}.com / admin@2024')
             self.stdout.write(f'   Manager:          manager@{slug}.com / manager@2024')
             self.stdout.write(f'   Chef de Gare:     chefgare@{slug}.com / chefgare@2024')

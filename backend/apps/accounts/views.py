@@ -3,6 +3,7 @@ import random
 from django.conf import settings
 from django.contrib.auth import logout
 from apps.iam.models import CustomUser
+from apps.iam.journal import journaliser_connexion, journaliser_echec, journaliser_deconnexion
 from django.core.cache import cache
 from django.core.mail import send_mail
 from django.middleware.csrf import get_token
@@ -88,9 +89,11 @@ class ConnexionView(APIView):
     def post(self, request):
         serializer = ConnexionSerializer(data=request.data)
         if not serializer.is_valid():
+            journaliser_echec(request, request.data.get('username'), request.data.get('password'), 'application')
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         utilisateur = serializer.validated_data['utilisateur']
+        journaliser_connexion(request, utilisateur, 'application')
         refresh = RefreshToken.for_user(utilisateur)
 
         # Récupère le rôle si c'est un employé
@@ -132,6 +135,7 @@ class DeconnexionView(APIView):
             except TokenError:
                 pass  # token déjà invalide, on continue quand même
 
+        journaliser_deconnexion(request, request.user, 'application')
         response = Response({'message': 'Déconnexion réussie.'})
         response.delete_cookie(settings.JWT_AUTH_COOKIE)
         response.delete_cookie(settings.JWT_AUTH_REFRESH_COOKIE)
